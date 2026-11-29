@@ -2,7 +2,9 @@
 
 `swift-tui-charts` ships one Swift module, `SwiftTUICharts`, built entirely
 on the public `SwiftTUIViews` authoring surface of
-[`swift-tui`](https://github.com/SwiftTUI/swift-tui).
+[`swift-tui`](https://github.com/SwiftTUI/swift-tui). The package also builds
+`chart-gallery`, an executable that shows every chart. See
+[The gallery](#the-gallery).
 
 ## The boundary
 
@@ -11,8 +13,10 @@ on the public `SwiftTUIViews` authoring surface of
 - The package names **no** framework-internal API. There is no
   `PrimitiveView`/`ResolvableView` conformance, no `ResolveContext`, and no
   package-access lowering anywhere in this repository.
-- The single manifest dependency is the `SwiftTUIViews` product, bounded
-  with `.upToNextMajor(from: "0.21.0")` to public `swift-tui` tags. The `SwiftTUIViews` product re-exports
+- The single dependency of the library target is the `SwiftTUIViews` product, bounded
+  with `.upToNextMajor(from: "0.21.0")` to public `swift-tui` tags. The gallery
+  and the tests use more products of the same package: `SwiftTUI` for the
+  gallery, and `SwiftTUIRuntime` and `SwiftTUITestSupport` for the tests. The `SwiftTUIViews` product re-exports
   `SwiftTUICore`. `SwiftTUICore` re-exports `SwiftTUIGraph` and
   `SwiftTUIPrimitives`. Thus, `import SwiftTUIViews` also provides the value
   vocabulary (`Color`, `AnyShapeStyle`, `SemanticMetadata`, and geometry
@@ -44,6 +48,55 @@ their ordinary view composition. Plot cells therefore do not each require a
 view identity. `DenseDashboardQualificationTests` preserves the preceding
 cell-view output across all five terminal profiles at 80×24 and 160×60, with
 1/8/32 series, and checks the accessible summary and a bounded graph size.
+
+## The gallery
+
+`Sources/ChartGallery/` builds `chart-gallery`, a terminal app. It shows each
+chart with a line that describes it and the code that builds it. The gallery
+uses the public API of `SwiftTUICharts` and the `SwiftTUI` product only, as an
+application does.
+
+- `GalleryChart` is the catalog. It has one case for each chart view, and one
+  for each `LineChartSeriesStyle`. The raw value of a case is its name on the
+  command line. `ChartDataView` has no entry: it is the review of the source
+  data behind every chart, with controls of its own, and not a chart.
+- `GalleryChartView` builds the chart of an entry from a `Reading`.
+  `ChartStage` draws that chart in the middle of a background of a fixed size,
+  56 by 14 cells unless a size is given. The stage sets its own colors and
+  reads nothing from the screen around it, so it renders on its own:
+  `ChartStage(chart: .barChart, dataset: 1)`. Every chart fits in 52 by 12
+  cells with every reading.
+- `Microgrid` holds the data: three readings from the log of an island
+  microgrid. Every value is written in the source or computed from the position
+  of a sample with addition, multiplication, division and rounding. Nothing is
+  random and nothing reads a clock, so each run draws the same charts on each
+  platform. The number of entries, samples and points differs between the
+  readings.
+- `GalleryScreen` is the screen: the list, the name of the chart and of the
+  reading, the description, the stage, the code and the keys. The up and down
+  arrows browse. Space or a click on the stage moves the chart to the next
+  reading inside `withAnimation`. The chart keeps its place in the view tree,
+  so a chart view that conforms to `Animatable` animates to the new values,
+  and a chart view that does not changes in one frame.
+
+The code on the screen is `GalleryChart.code`. It is a copy of the lines below
+the `// snippet:` comment for the entry in `ChartStage.swift`, which are the
+lines that build the chart. `GalleryTests` compares the two for each entry.
+
+A chart takes its colors from semantic styles such as `.tint`, `.success` and
+`.separator`, and the framework derives those from the colors of the terminal.
+The gallery has a background of its own, so it sets the `terminalAppearance`
+environment value for its views to an appearance with that background. The
+charts then have the same contrast in a terminal of any colors.
+
+The screen fills the terminal. At 80 by 24 the stage has its standard size, and
+the code has six rows below the stage and the list. The stage takes the rows
+that a taller terminal adds. The list is left out of a terminal narrower than
+76 columns, which has no room for it beside a whole chart. In a terminal
+shorter than 24 rows the stage keeps the rows of the chart, `GalleryChart.height`.
+The description goes first and then lines of the code, so the tallest chart
+stays whole down to 15 rows. A terminal narrower than 54 columns, or one with
+fewer rows than the chart has, cuts the chart at its right or its bottom edge.
 
 ## Accessibility
 
@@ -215,6 +268,11 @@ finite: it holds the fraction that the chart draws for the value, or a gap.
   `SwiftTUITestSupport`'s `RunLoopTestHarness` and a virtual clock. They need
   `swift-tui` 0.24.0 or later. `ChartMarkGeometryTests` covers the mark
   geometry and the rules for a sampled frame as pure functions.
+- `GalleryTests` drives the gallery on the run loop with `RunLoopTestHarness`:
+  keys, clicks and resizes go through the input dispatch of the framework, and
+  the tests read the frames that the run loop presents. The suite also checks
+  the catalog against the public API baseline, and the code of each entry
+  against the source that builds its chart.
 
 ## Numeric input boundaries
 
