@@ -203,7 +203,8 @@ struct GalleryTests {
     #expect(authored.count <= 6)
     #expect(authored.allSatisfy { $0.count <= 78 })
     #expect(chart.codeLines(width: 78) == authored.map(String.init))
-    #expect(chart.summary.count <= ChartStage.standardSize.width)
+    // The description has the width of the stage, which is 52 cells beside the list at 76.
+    #expect(chart.summary.count <= ChartStage.contentSize.width)
   }
 
   // A terminal of 54 columns is the narrowest that shows a whole chart. Its code has 52.
@@ -436,6 +437,7 @@ struct GalleryTests {
       let terminal = try gallery(.lineChart, size: size)
       defer { terminal.shutdown() }
       try expectScreen(terminal, shows: .lineChart, reading: 0, size: size)
+      #expect(shows(GalleryChart.lineChart.summary, in: terminal))
     }
     // The widest chart is whole in a terminal of 54 columns.
     let size = CellSize(width: 54, height: 16)

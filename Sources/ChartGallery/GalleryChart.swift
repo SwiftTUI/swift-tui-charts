@@ -82,24 +82,24 @@ enum GalleryChart: String, CaseIterable, Sendable, ExpressibleByArgument {
     }
   }
 
-  /// One line that says what the chart draws.
+  /// One line that says what the chart draws. It fits the narrowest stage beside the list.
   var summary: String {
     switch self {
     case .meter: "A value against its total on one track, in a tone."
-    case .thresholdGauge: "A marker on a track that takes the tone of each band."
-    case .barChart: "Labeled bars scaled to the largest value, a tone each."
-    case .columnChart: "Columns over short labels, for values in a fixed order."
-    case .comparisonChart: "Current values as bars, with a mark at each baseline."
+    case .thresholdGauge: "A marker on a track that takes the tone of its band."
+    case .barChart: "Labeled bars, scaled to the largest, a tone each."
+    case .columnChart: "Columns over short labels, for values in order."
+    case .comparisonChart: "Current values as bars, a mark at each baseline."
     case .bulletChart: "A value on a scale, with a mark at its target."
-    case .stackedBarChart: "Segments of one bar, as shares of a sum or of a total."
-    case .sparkline: "One glyph for each sample, between the low and the high."
+    case .stackedBarChart: "Segments of one bar: shares of a sum or of a total."
+    case .sparkline: "One glyph for each sample, from the low to the high."
     case .heatStrip: "Cells that shade with the value, over short labels."
-    case .calendarHeatmap: "A cell for each day, in columns of weeks under months."
+    case .calendarHeatmap: "A cell for each day, in weeks under month names."
     case .lineChart: "Series as lines over shared axes, with a legend."
     case .areaChart: "A line with the area down to its baseline filled."
     case .stepChart: "Levels that hold until the next sample, as steps."
-    case .timeline: "Events in order, with a tone and an optional detail."
-    case .legend: "A key that pairs each label with the mark of its tone."
+    case .timeline: "Events in order, each with a tone and a detail."
+    case .legend: "A key: each label beside the mark of its tone."
     }
   }
 
