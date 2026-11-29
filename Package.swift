@@ -9,6 +9,10 @@ import PackageDescription
 // heatmaps, timelines) composed from the public `SwiftTUIViews` authoring
 // surface. The framework it draws with lives in the `swift-tui` package,
 // consumed through a public, tagged HTTPS dependency.
+//
+// The package also builds `chart-gallery`, a terminal app that shows every
+// chart with its code. Only the gallery and the tests use the `SwiftTUI`
+// product; the library target depends on `SwiftTUIViews` alone.
 
 let explicitPlatforms = ProcessInfo.processInfo.environment["DISABLE_EXPLICIT_PLATFORMS"] != "1"
 
@@ -42,7 +46,8 @@ let package = Package(
   name: "swift-tui-charts",
   platforms: packagePlatforms,
   products: [
-    .library(name: "SwiftTUICharts", targets: ["SwiftTUICharts"])
+    .library(name: "SwiftTUICharts", targets: ["SwiftTUICharts"]),
+    .executable(name: "chart-gallery", targets: ["ChartGallery"]),
   ],
   dependencies: [
     .package(
@@ -62,10 +67,20 @@ let package = Package(
       ],
       swiftSettings: swiftSettings()
     ),
+    .executableTarget(
+      name: "ChartGallery",
+      dependencies: [
+        "SwiftTUICharts",
+        .product(name: "SwiftTUI", package: "swift-tui"),
+      ],
+      swiftSettings: swiftSettings()
+    ),
     .testTarget(
       name: "SwiftTUIChartsTests",
       dependencies: [
         "SwiftTUICharts",
+        "ChartGallery",
+        .product(name: "SwiftTUI", package: "swift-tui"),
         .product(name: "SwiftTUIRuntime", package: "swift-tui"),
         .product(name: "SwiftTUITestSupport", package: "swift-tui"),
       ],
