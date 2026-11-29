@@ -45,26 +45,42 @@ public struct StackedBarChart<Label: View, Summary: View>: View {
 
   public var body: some View {
     let effectiveTotal = stackedBarEffectiveTotal(entries, total: total)
+    // The mark geometry: the shares of the stacked track, then the share that each entry
+    // takes of a track of its own.
+    let marks = StackedBarChartShares(entries: entries, total: total).marks
+    let usesColorCues = chartUsesColorCues(colorPreferences)
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        if chartUsesColorCues(colorPreferences) {
-          // A labeled row per segment preserves arbitrarily many categories;
-          // a repeating finite symbol palette would make larger sets ambiguous.
-          ForEach(entries.indices, id: \.self) { index in
-            Text("\(entries[index].label): \(metricValueString(entries[index].value))")
-            ChartToneCue(tone: entries[index].tone)
-            stackedBarTrackView([entries[index]], total: effectiveTotal, barWidth: barWidth)
+      ChartMarks(
+        geometry: AnimatableArray(marks),
+        data: barChartData(entries) + [.init("Displayed total", value: effectiveTotal)],
+        title: "StackedBarChart data"
+      ) { sample in
+        // At rest the tracks draw from the authored entries.
+        let sampled = chartDrawnMarks(sample, authored: marks, coordinates: 1)
+          .map(StackedBarChartShares.init(marks:))
+
+        VStack(alignment: .leading, spacing: 0) {
+          if usesColorCues {
+            // A labeled row per segment preserves arbitrarily many categories;
+            // a repeating finite symbol palette would make larger sets ambiguous.
+            ForEach(entries.indices, id: \.self) { index in
+              Text("\(entries[index].label): \(metricValueString(entries[index].value))")
+              ChartToneCue(tone: entries[index].tone)
+              // A segment alone in its track fills the share that it takes.
+              stackedBarTrackView(
+                [entries[index]], total: effectiveTotal, barWidth: barWidth,
+                sampled: sampled.map {
+                  (shares: [$0.separate[index]], filledShare: $0.separate[index])
+                })
+            }
+          } else {
+            stackedBarTrackView(
+              entries, total: effectiveTotal, barWidth: barWidth,
+              sampled: sampled.map { (shares: $0.stacked, filledShare: $0.filled) })
           }
-        } else {
-          stackedBarTrackView(entries, total: effectiveTotal, barWidth: barWidth)
         }
-      }.accessibilityRepresentation {
-        ChartDataView(
-          barChartData(entries) + [
-            .init("Displayed total", value: stackedBarEffectiveTotal(entries, total: total))
-          ], title: "StackedBarChart data")
       }
     }
   }

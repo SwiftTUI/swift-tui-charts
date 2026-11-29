@@ -64,34 +64,48 @@ public struct LineChart<Label: View, Summary: View>: View {
 
   public var body: some View {
     let effectiveWidth = max(20, width ?? 60)  // assume an 80-col terminal minus padding
+    let domain = plotDomain(series: series)
+    // The mark geometry: whether each point of each series is present, and its position in
+    // the plot.
+    let marks = series.map { lineChartMarks(points: $0.points, domain: domain) }
+    let usesSmallMultiples = chartUsesColorCues(colorPreferences) && series.count > 1
+
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        if chartUsesColorCues(colorPreferences), series.count > 1 {
-          // Small multiples retain a shared scale, labels and all source data
-          // when coincident or crossing series cannot be distinguished by hue.
-          ForEach(series.indices, id: \.self) { index in
-            Text(series[index].label.isEmpty ? "Series \(index + 1)" : series[index].label)
-            ChartToneCue(tone: series[index].tone)
+      ChartMarks(
+        geometry: AnimatableArray(marks.map { AnimatableArray($0) }),
+        data: lineChartData(series, xAxis: xAxis, baseline: baseline),
+        title: "LineChart data"
+      ) { sample in
+        // At rest the plot draws the authored points in their own domain.
+        let sampledSeries = lineChartSampledSeries(series, authored: marks, sample: sample)
+
+        VStack(alignment: .leading, spacing: 0) {
+          if usesSmallMultiples {
+            // Small multiples retain a shared scale, labels and all source data
+            // when coincident or crossing series cannot be distinguished by hue.
+            ForEach(series.indices, id: \.self) { index in
+              Text(series[index].label.isEmpty ? "Series \(index + 1)" : series[index].label)
+              ChartToneCue(tone: series[index].tone)
+              lineChartBody(
+                series: [series[index]], height: height, width: effectiveWidth,
+                xAxis: xAxis, yAxis: yAxis, legend: .hidden, baseline: baseline,
+                sharedDomain: domain,
+                sampledSeries: sampledSeries.map { [$0[index]] })
+            }
+          } else {
             lineChartBody(
-              series: [series[index]], height: height, width: effectiveWidth,
-              xAxis: xAxis, yAxis: yAxis, legend: .hidden, baseline: baseline,
-              sharedDomain: plotDomain(series: series))
+              series: series,
+              height: height,
+              width: effectiveWidth,
+              xAxis: xAxis,
+              yAxis: yAxis,
+              legend: legend,
+              baseline: baseline,
+              sampledSeries: sampledSeries
+            )
           }
-        } else {
-          lineChartBody(
-            series: series,
-            height: height,
-            width: effectiveWidth,
-            xAxis: xAxis,
-            yAxis: yAxis,
-            legend: legend,
-            baseline: baseline
-          )
         }
-      }.accessibilityRepresentation {
-        ChartDataView(
-          lineChartData(series, xAxis: xAxis, baseline: baseline), title: "LineChart data")
       }
     }
   }

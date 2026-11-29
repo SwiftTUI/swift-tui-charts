@@ -43,21 +43,28 @@ public struct ComparisonChart<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
-    let maximumValue = comparisonChartMaximumValue(entries)
+    // The mark geometry: the filled fraction and the baseline position of each entry's track.
+    let marks = comparisonChartMarks(entries)
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        ForEach(entries.indices, id: \.self) { index in
-          comparisonChartRow(
-            entries[index],
-            maximumValue: maximumValue,
-            barWidth: barWidth,
-            labelWidth: labelWidth
-          )
+      ChartMarks(
+        geometry: AnimatableArray(marks), data: comparisonChartData(entries),
+        title: "ComparisonChart data"
+      ) { sample in
+        let drawn = chartDrawnMarks(sample, authored: marks, coordinates: 2) ?? marks
+
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(entries.indices, id: \.self) { index in
+            comparisonChartRow(
+              entries[index],
+              currentFraction: drawn[3 * index + 1],
+              baselineFraction: drawn[3 * index + 2],
+              barWidth: barWidth,
+              labelWidth: labelWidth
+            )
+          }
         }
-      }.accessibilityRepresentation {
-        ChartDataView(comparisonChartData(entries), title: "ComparisonChart data")
       }
     }
   }

@@ -15,19 +15,14 @@ func bulletChartSummaryText(
 @MainActor
 @ViewBuilder
 func bulletChartTrackView(
-  value: Double,
-  target: Double,
-  total: Double,
+  valueFraction: Double,
+  targetFraction: Double,
   barWidth: Int,
   accentStyle: AnyShapeStyle
 ) -> some View {
   let segmentCount = max(1, barWidth)
-  let filledCount = chartCellOffset(
-    progressFraction(value: value, total: total), maximum: segmentCount
-  )
-  let targetIndex = chartCellOffset(
-    progressFraction(value: target, total: total), maximum: segmentCount - 1
-  )
+  let filledCount = chartCellOffset(valueFraction, maximum: segmentCount)
+  let targetIndex = chartCellOffset(targetFraction, maximum: segmentCount - 1)
 
   HStack(alignment: .center, spacing: 0) {
     ForEach(0..<segmentCount, id: \.self) { index in

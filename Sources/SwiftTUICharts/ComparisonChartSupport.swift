@@ -33,23 +33,36 @@ func comparisonEntryTone(
   return trendTone(value: entry.current - entry.baseline, preferred: .automatic)
 }
 
+/// The mark geometry of a comparison chart: three numbers for each entry, in entry order.
+///
+/// The first is 1, because every entry has a track. The second is the filled fraction of the
+/// track for the current value. The third is the position of the baseline marker along the
+/// track. Both are from 0 through 1.
+func comparisonChartMarks(
+  _ entries: [ComparisonEntry]
+) -> [Double] {
+  let maximumValue = comparisonChartMaximumValue(entries)
+  return entries.flatMap { entry in
+    let effectiveTotal = max(1, entry.total ?? maximumValue)
+    return [
+      1,
+      progressFraction(value: abs(entry.current), total: effectiveTotal),
+      progressFraction(value: abs(entry.baseline), total: effectiveTotal),
+    ]
+  }
+}
+
 @MainActor
 @ViewBuilder
 func comparisonTrackView(
-  current: Double,
-  baseline: Double,
-  total: Double,
+  currentFraction: Double,
+  baselineFraction: Double,
   barWidth: Int,
   tone: BannerTone
 ) -> some View {
   let segmentCount = max(1, barWidth)
-  let effectiveTotal = max(1, total)
-  let currentCount = chartCellOffset(
-    progressFraction(value: abs(current), total: effectiveTotal), maximum: segmentCount
-  )
-  let baselineIndex = chartCellOffset(
-    progressFraction(value: abs(baseline), total: effectiveTotal), maximum: segmentCount - 1
-  )
+  let currentCount = chartCellOffset(currentFraction, maximum: segmentCount)
+  let baselineIndex = chartCellOffset(baselineFraction, maximum: segmentCount - 1)
   let accentStyle = metricAccentStyle(for: tone)
 
   HStack(alignment: .center, spacing: 0) {
@@ -72,11 +85,11 @@ func comparisonTrackView(
 @ViewBuilder
 func comparisonChartRow(
   _ entry: ComparisonEntry,
-  maximumValue: Double,
+  currentFraction: Double,
+  baselineFraction: Double,
   barWidth: Int,
   labelWidth: Int
 ) -> some View {
-  let effectiveTotal = max(1, entry.total ?? maximumValue)
   let tone = comparisonEntryTone(entry)
 
   HStack(alignment: .center, spacing: 1) {
@@ -86,9 +99,8 @@ func comparisonChartRow(
       .foregroundStyle(.foreground)
       .frame(width: max(1, labelWidth), height: 1, alignment: .leading)
     comparisonTrackView(
-      current: entry.current,
-      baseline: entry.baseline,
-      total: effectiveTotal,
+      currentFraction: currentFraction,
+      baselineFraction: baselineFraction,
       barWidth: barWidth,
       tone: tone
     )

@@ -43,19 +43,23 @@ public struct ColumnChart<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
-    let maximumValue = max(1, entries.map { abs($0.value) }.max() ?? 1)
+    // The mark geometry: the fraction of the chart height that each entry's column reaches.
+    let marks = chartMarks(fractions: barChartFractions(entries))
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        columnChartBody(
-          entries: entries,
-          maximumValue: maximumValue,
-          chartHeight: chartHeight,
-          columnWidth: columnWidth
-        )
-      }.accessibilityRepresentation {
-        ChartDataView(barChartData(entries), title: "ColumnChart data")
+      ChartMarks(
+        geometry: AnimatableArray(marks), data: barChartData(entries), title: "ColumnChart data"
+      ) { sample in
+        VStack(alignment: .leading, spacing: 0) {
+          columnChartBody(
+            entries: entries,
+            fractions: chartFractions(
+              marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks),
+            chartHeight: chartHeight,
+            columnWidth: columnWidth
+          )
+        }
       }
     }
   }

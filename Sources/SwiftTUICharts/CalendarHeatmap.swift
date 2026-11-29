@@ -77,23 +77,28 @@ public struct CalendarHeatmap<Label: View, Summary: View>: View {
   public var body: some View {
     let effectiveRange = range ?? inferDateRange(days) ?? calendarHeatmapFallbackRange()
     let bucket = bucketDays(days, range: effectiveRange, calendar: calendar, weekStart: weekStart)
+    // The mark geometry: whether each cell of the grid has data, and its intensity.
+    let marks = calendarHeatmapMarks(grid: bucket.grid)
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        calendarHeatmapBody(
-          bucket: bucket,
-          cellWidth: cellWidth,
-          tone: tone,
-          showsMonthHeader: showsMonthHeader,
-          showsDayLabels: showsDayLabels,
-          showsScaleLegend: showsScaleLegend
-        )
-      }.accessibilityRepresentation {
-        ChartDataView(
-          calendarHeatmapData(
-            bucket: bucket, range: effectiveRange, calendar: calendar, weekStart: weekStart),
-          title: "CalendarHeatmap data")
+      ChartMarks(
+        geometry: AnimatableArray(marks),
+        data: calendarHeatmapData(
+          bucket: bucket, range: effectiveRange, calendar: calendar, weekStart: weekStart),
+        title: "CalendarHeatmap data"
+      ) { sample in
+        VStack(alignment: .leading, spacing: 0) {
+          calendarHeatmapBody(
+            bucket: bucket,
+            marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks,
+            cellWidth: cellWidth,
+            tone: tone,
+            showsMonthHeader: showsMonthHeader,
+            showsDayLabels: showsDayLabels,
+            showsScaleLegend: showsScaleLegend
+          )
+        }
       }
     }
   }

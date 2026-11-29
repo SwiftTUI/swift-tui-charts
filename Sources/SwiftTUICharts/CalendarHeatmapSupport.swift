@@ -164,12 +164,38 @@ private func weekdayLabels(weekStart: CalendarHeatmapWeekStart) -> [String] {
   }
 }
 
+// MARK: - Mark geometry
+
+/// The mark geometry of a calendar heatmap: two numbers for each cell of the grid, row by row.
+///
+/// The first is 1 for a day with data and 0 for a cell without data. The second is the
+/// intensity of the day, from 0 through 1. A day whose value is 0 has the intensity 0, and
+/// only such a day does.
+func calendarHeatmapMarks(
+  grid: [[Double?]]
+) -> [Double] {
+  let maximumValue = max(1, grid.flatMap { $0 }.compactMap { $0 }.map(abs).max() ?? 1)
+  return grid.flatMap { row in
+    row.flatMap { cell -> [Double] in
+      guard let cell else { return [0, 0] }
+      if cell == 0 { return [1, 0] }
+      let fraction = min(max(abs(cell) / maximumValue, 0), 1)
+      // A value that is not a number draws at the full intensity.
+      if fraction.isNaN { return [1, 1] }
+      return [1, max(fraction, .leastNonzeroMagnitude)]
+    }
+  }
+}
+
 // MARK: - View body helpers
 
+/// Draws the grid with its month header, day labels and scale legend. `marks` holds the
+/// geometry of the cells of `bucket.grid`, in the layout of `calendarHeatmapMarks(grid:)`.
 @MainActor
 @ViewBuilder
 func calendarHeatmapBody(
   bucket: CalendarHeatmapBucket,
+  marks: [Double],
   cellWidth: Int,
   tone: BannerTone,
   showsMonthHeader: Bool,
@@ -181,7 +207,7 @@ func calendarHeatmapBody(
     tone == .automatic
     ? AnyShapeStyle(.tint)
     : metricAccentStyle(for: tone)
-  let maximumValue = max(1, bucket.grid.flatMap { $0 }.compactMap { $0 }.map(abs).max() ?? 1)
+  let columnCount = bucket.grid.first?.count ?? 0
 
   VStack(alignment: .leading, spacing: 0) {
     if showsMonthHeader {
@@ -199,10 +225,11 @@ func calendarHeatmapBody(
             .frame(width: dayLabelColumnWidth, height: 1, alignment: .trailing)
         }
         ForEach(bucket.grid[row].indices, id: \.self) { column in
-          let cell = bucket.grid[row][column]
+          let mark = 2 * (row * columnCount + column)
           Text(
             String(
-              repeating: calendarHeatmapGlyph(value: cell, maximumValue: maximumValue),
+              repeating: calendarHeatmapGlyph(
+                isPresent: marks[mark] == 1, intensity: marks[mark + 1]),
               count: effectiveWidth)
           )
           .foregroundStyle(accentStyle)
@@ -217,11 +244,10 @@ func calendarHeatmapBody(
 
 private let dayLabelColumnWidth = 4
 
-private func calendarHeatmapGlyph(value: Double?, maximumValue: Double) -> String {
-  guard let value else { return " " }  // out of range → space
-  if value == 0 { return "·" }  // in range, no activity → dot
-  let fraction = min(max(abs(value) / maximumValue, 0), 1)
-  return intensityRampGlyph(fraction: fraction)
+private func calendarHeatmapGlyph(isPresent: Bool, intensity: Double) -> String {
+  guard isPresent else { return " " }  // out of range → space
+  if intensity == 0 { return "·" }  // in range, no activity → dot
+  return intensityRampGlyph(fraction: intensity)
 }
 
 @MainActor

@@ -48,23 +48,28 @@ public struct Meter<Label: View, CurrentValueLabel: View>: View {
   }
 
   public var body: some View {
-    let track = metricTrackString(
-      fraction: progressFraction(value: value, total: total),
-      barWidth: barWidth
-    )
+    // The mark geometry: the filled fraction of the track.
+    let fraction = progressFraction(value: value, total: total)
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(
         label: label, summary: currentValueLabel, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .center, spacing: 0) {
-          Text(track.filled)
-            .foregroundStyle(metricAccentStyle(for: tone))
-          Text(track.empty)
-            .foregroundStyle(.separator)
+      ChartMarks(
+        geometry: fraction, data: meterChartData(value: value, total: total), title: "Meter data"
+      ) { sample in
+        let track = metricTrackString(
+          fraction: chartDrawnFraction(sample, authored: fraction),
+          barWidth: barWidth
+        )
+
+        VStack(alignment: .leading, spacing: 0) {
+          HStack(alignment: .center, spacing: 0) {
+            Text(track.filled)
+              .foregroundStyle(metricAccentStyle(for: tone))
+            Text(track.empty)
+              .foregroundStyle(.separator)
+          }
         }
-      }.accessibilityRepresentation {
-        ChartDataView(meterChartData(value: value, total: total), title: "Meter data")
       }
     }
   }

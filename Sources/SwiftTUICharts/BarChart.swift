@@ -43,21 +43,27 @@ public struct BarChart<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
-    let maximumValue = max(1, entries.map { abs($0.value) }.max() ?? 1)
+    // The mark geometry: the filled fraction of each entry's track.
+    let marks = chartMarks(fractions: barChartFractions(entries))
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        ForEach(entries.indices, id: \.self) { index in
-          barChartRow(
-            entries[index],
-            maximumValue: maximumValue,
-            barWidth: barWidth,
-            labelWidth: labelWidth
-          )
+      ChartMarks(
+        geometry: AnimatableArray(marks), data: barChartData(entries), title: "BarChart data"
+      ) { sample in
+        let fractions = chartFractions(
+          marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks)
+
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(entries.indices, id: \.self) { index in
+            barChartRow(
+              entries[index],
+              fraction: fractions[index],
+              barWidth: barWidth,
+              labelWidth: labelWidth
+            )
+          }
         }
-      }.accessibilityRepresentation {
-        ChartDataView(barChartData(entries), title: "BarChart data")
       }
     }
   }

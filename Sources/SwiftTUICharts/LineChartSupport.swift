@@ -1,5 +1,10 @@
 import SwiftTUIViews
 
+/// Draws the plot, the axes and the legend of `series`.
+///
+/// `sampledSeries` replaces the plotted points while an animation runs. It holds the same
+/// series with their points in plot units, and the plot draws them in `lineChartUnitDomain`.
+/// The axes, the baseline, the tones and the legend always come from `series`.
 @MainActor
 @ViewBuilder
 func lineChartBody(
@@ -10,7 +15,8 @@ func lineChartBody(
   yAxis: LineChartYAxis,
   legend: LineChartLegendConfig,
   baseline: LineChartBaseline,
-  sharedDomain: LineChartDomain? = nil
+  sharedDomain: LineChartDomain? = nil,
+  sampledSeries: [LineChartSeries]? = nil
 ) -> some View {
   let yAxisLabelWidth = yAxis.isHidden ? 0 : 6
   let yAxisChromeWidth = yAxis.isHidden ? 0 : 2
@@ -43,8 +49,8 @@ func lineChartBody(
   }()
 
   let composed = composeSeriesGrids(
-    series: series,
-    domain: domain,
+    series: sampledSeries ?? series,
+    domain: sampledSeries == nil ? domain : lineChartUnitDomain,
     plotWidth: plotWidth,
     plotHeight: plotHeight,
     baselineRow: baselineRow

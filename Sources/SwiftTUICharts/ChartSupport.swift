@@ -39,28 +39,48 @@ func heatStripSummaryText(
   return "hi \(metricValueString(maximum))"
 }
 
+/// The fraction of the largest magnitude that each entry reaches, from 0 through 1. A bar
+/// chart, a column chart and a heat strip draw their entries from these fractions.
+func barChartFractions(
+  _ entries: [BarChartEntry]
+) -> [Double] {
+  let maximumValue = max(1, entries.map { abs($0.value) }.max() ?? 1)
+  return entries.map { progressFraction(value: abs($0.value), total: maximumValue) }
+}
+
 func columnChartFilledHeight(
   value: Double,
   maximumValue: Double,
   chartHeight: Int
 ) -> Int {
-  guard maximumValue > 0, chartHeight > 0 else {
+  guard maximumValue > 0 else {
     return 0
   }
 
-  let normalized = progressFraction(value: abs(value), total: maximumValue)
-  if normalized == 0 {
+  return columnChartFilledHeight(
+    fraction: progressFraction(value: abs(value), total: maximumValue),
+    chartHeight: chartHeight
+  )
+}
+
+/// The number of filled rows for a column that reaches `fraction` of the chart height.
+/// A positive fraction fills one row or more.
+func columnChartFilledHeight(
+  fraction: Double,
+  chartHeight: Int
+) -> Int {
+  guard chartHeight > 0 else {
     return 0
   }
 
-  return chartCellOffset(normalized, maximum: chartHeight, rounding: .awayFromZero)
+  return chartCellOffset(fraction, maximum: chartHeight, rounding: .awayFromZero)
 }
 
 @MainActor
 @ViewBuilder
 func columnChartBody(
   entries: [BarChartEntry],
-  maximumValue: Double,
+  fractions: [Double],
   chartHeight: Int,
   columnWidth: Int
 ) -> some View {
@@ -76,8 +96,7 @@ func columnChartBody(
             ? AnyShapeStyle(.tint)
             : metricAccentStyle(for: entries[index].tone)
           let filledHeight = columnChartFilledHeight(
-            value: entries[index].value,
-            maximumValue: maximumValue,
+            fraction: fractions[index],
             chartHeight: effectiveHeight
           )
 
@@ -121,7 +140,13 @@ func heatStripGlyph(
     return " "
   }
 
-  let fraction = progressFraction(value: abs(value), total: maximumValue)
+  return heatStripGlyph(fraction: progressFraction(value: abs(value), total: maximumValue))
+}
+
+/// The glyph for a cell at `fraction` of the largest magnitude. A cell at 0 is blank.
+func heatStripGlyph(
+  fraction: Double
+) -> String {
   if fraction == 0 {
     return " "
   }
@@ -132,7 +157,7 @@ func heatStripGlyph(
 @ViewBuilder
 func heatStripBody(
   entries: [BarChartEntry],
-  maximumValue: Double,
+  fractions: [Double],
   cellWidth: Int
 ) -> some View {
   let effectiveWidth = max(1, cellWidth)
@@ -144,10 +169,7 @@ func heatStripBody(
           entries[index].tone == .automatic
           ? AnyShapeStyle(.tint)
           : metricAccentStyle(for: entries[index].tone)
-        let glyph = heatStripGlyph(
-          value: entries[index].value,
-          maximumValue: maximumValue
-        )
+        let glyph = heatStripGlyph(fraction: fractions[index])
 
         Text(String(repeating: glyph, count: effectiveWidth))
           .foregroundStyle(accentStyle)
@@ -169,12 +191,12 @@ func heatStripBody(
 @ViewBuilder
 func barChartRow(
   _ entry: BarChartEntry,
-  maximumValue: Double,
+  fraction: Double,
   barWidth: Int,
   labelWidth: Int
 ) -> some View {
   let track = metricTrackString(
-    fraction: progressFraction(value: abs(entry.value), total: maximumValue),
+    fraction: fraction,
     barWidth: barWidth
   )
   let accentStyle =

@@ -24,23 +24,43 @@ func metricAccentStyle(
 func sparklineGlyphString(
   _ values: [Double]
 ) -> String {
-  guard !values.isEmpty else {
-    return "[]"
-  }
+  sparklineGlyphString(marks: sparklineMarks(values))
+}
 
+private let sparklineGlyphs = Array("▁▂▃▄▅▆▇█")
+
+/// The mark geometry of a sparkline: two numbers for each sample, in sample order.
+///
+/// The first is 1 for a finite sample and 0 for a gap. The second is the level of the sample
+/// between the lowest and the highest finite sample, from 0 through 1. A series with one
+/// distinct finite value draws at the middle level.
+func sparklineMarks(
+  _ values: [Double]
+) -> [Double] {
   let finite = values.filter(\.isFinite)
   let minimum = finite.min() ?? 0
   let maximum = finite.max() ?? 0
-  guard maximum > minimum else {
-    return values.map { $0.isFinite ? "▄" : " " }.joined()
+  // The level whose glyph is the middle one, `▄`.
+  let flatLevel = 3 / Double(sparklineGlyphs.count - 1)
+  return values.flatMap { value -> [Double] in
+    guard value.isFinite else { return [0, 0] }
+    guard maximum > minimum else { return [1, flatLevel] }
+    return [1, chartUnitFraction(value, in: minimum...maximum)]
+  }
+}
+
+/// Draws sparkline marks in the layout of `sparklineMarks(_:)`. No marks draw as `[]`.
+func sparklineGlyphString(
+  marks: [Double]
+) -> String {
+  guard !marks.isEmpty else {
+    return "[]"
   }
 
-  let glyphs = Array("▁▂▃▄▅▆▇█")
-  return values.map { value in
-    guard value.isFinite else { return " " }
-    let normalized = chartUnitFraction(value, in: minimum...maximum)
-    let index = chartCellOffset(normalized, maximum: glyphs.count - 1)
-    return String(glyphs[index])
+  return stride(from: 0, to: marks.count - 1, by: 2).map { start in
+    guard marks[start] == 1 else { return " " }
+    let index = chartCellOffset(marks[start + 1], maximum: sparklineGlyphs.count - 1)
+    return String(sparklineGlyphs[index])
   }.joined()
 }
 

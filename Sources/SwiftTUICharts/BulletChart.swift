@@ -54,21 +54,26 @@ public struct BulletChart<Label: View, Summary: View>: View {
 
   public var body: some View {
     let accentStyle = metricAccentStyle(for: tone)
+    // The mark geometry: the filled fraction of the track and the position of the target
+    // marker along it.
+    let valueFraction = progressFraction(value: value, total: total)
+    let targetFraction = progressFraction(value: target, total: total)
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        bulletChartTrackView(
-          value: value,
-          target: target,
-          total: total,
-          barWidth: barWidth,
-          accentStyle: accentStyle
-        )
-      }.accessibilityRepresentation {
-        ChartDataView(
-          meterChartData(value: value, total: total) + [.init("Target", value: target)],
-          title: "BulletChart data")
+      ChartMarks(
+        geometry: AnimatablePair(valueFraction, targetFraction),
+        data: meterChartData(value: value, total: total) + [.init("Target", value: target)],
+        title: "BulletChart data"
+      ) { sample in
+        VStack(alignment: .leading, spacing: 0) {
+          bulletChartTrackView(
+            valueFraction: chartDrawnFraction(sample?.first, authored: valueFraction),
+            targetFraction: chartDrawnFraction(sample?.second, authored: targetFraction),
+            barWidth: barWidth,
+            accentStyle: accentStyle
+          )
+        }
       }
     }
   }

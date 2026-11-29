@@ -38,19 +38,28 @@ func thresholdBandTone(
   return thresholdBandsSorted(bands, total: effectiveTotal).last?.tone ?? .info
 }
 
+/// The mark geometry of a threshold gauge: the position of the value marker along the track,
+/// from 0 through 1.
+func thresholdGaugeMarkerFraction(
+  value: Double,
+  total: Double
+) -> Double {
+  progressFraction(value: value, total: max(1, total))
+}
+
+/// Draws the banded track with its value marker. The bands and the total are the scale of
+/// the gauge: they color the track from the authored data.
 @MainActor
 @ViewBuilder
 func thresholdGaugeTrackView(
-  value: Double,
+  markerFraction: Double,
   total: Double,
   bands: [ThresholdBand],
   barWidth: Int
 ) -> some View {
   let segmentCount = max(1, barWidth)
   let effectiveTotal = max(1, total)
-  let markerIndex = chartCellOffset(
-    progressFraction(value: value, total: effectiveTotal), maximum: segmentCount - 1
-  )
+  let markerIndex = chartCellOffset(markerFraction, maximum: segmentCount - 1)
 
   HStack(alignment: .center, spacing: 0) {
     ForEach(0..<segmentCount, id: \.self) { index in

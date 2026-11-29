@@ -49,31 +49,38 @@ public struct ThresholdGauge<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
+    // The mark geometry: the position of the value marker along the track.
+    let markerFraction = thresholdGaugeMarkerFraction(value: value, total: total)
+    let usesColorCues = chartUsesColorCues(colorPreferences)
+
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        thresholdGaugeTrackView(
-          value: value,
-          total: total,
-          bands: bands,
-          barWidth: barWidth
-        )
-        if chartUsesColorCues(colorPreferences) {
-          Text("Current: \(metricValueString(value))")
-          ChartToneCue(tone: thresholdBandTone(for: value, total: total, bands: bands))
-          let displayedBands = thresholdBandsSorted(bands, total: total)
-          ForEach(displayedBands.indices, id: \.self) { index in
-            HStack(spacing: 1) {
-              Text(
-                "Band \(index + 1) through \(metricValueString(displayedBands[index].upperBound))")
-              ChartToneCue(tone: displayedBands[index].tone)
+      ChartMarks(
+        geometry: markerFraction,
+        data: thresholdChartData(value: value, total: total, bands: bands),
+        title: "ThresholdGauge data"
+      ) { sample in
+        VStack(alignment: .leading, spacing: 0) {
+          thresholdGaugeTrackView(
+            markerFraction: chartDrawnFraction(sample, authored: markerFraction),
+            total: total,
+            bands: bands,
+            barWidth: barWidth
+          )
+          if usesColorCues {
+            Text("Current: \(metricValueString(value))")
+            ChartToneCue(tone: thresholdBandTone(for: value, total: total, bands: bands))
+            let displayedBands = thresholdBandsSorted(bands, total: total)
+            ForEach(displayedBands.indices, id: \.self) { index in
+              HStack(spacing: 1) {
+                Text(
+                  "Band \(index + 1) through \(metricValueString(displayedBands[index].upperBound))"
+                )
+                ChartToneCue(tone: displayedBands[index].tone)
+              }
             }
           }
         }
-      }.accessibilityRepresentation {
-        ChartDataView(
-          thresholdChartData(value: value, total: total, bands: bands), title: "ThresholdGauge data"
-        )
       }
     }
   }

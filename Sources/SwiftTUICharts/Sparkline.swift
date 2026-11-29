@@ -38,16 +38,24 @@ public struct Sparkline<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
+    // The mark geometry: whether each sample is present, and its level.
+    let marks = sparklineMarks(values)
+
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: trailing, accessibilitySummary: accessibilitySummary)
-      Text(sparklineGlyphString(values))
+      ChartMarks(
+        geometry: AnimatableArray(marks),
+        data: values.enumerated().map { index, value in
+          ChartDataRecord("Sample \(index + 1)", value: value, id: String(index))
+        },
+        title: "Sparkline data"
+      ) { sample in
+        Text(
+          sparklineGlyphString(
+            marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks)
+        )
         .foregroundStyle(metricAccentStyle(for: tone))
-        .accessibilityRepresentation {
-          ChartDataView(
-            values.enumerated().map { index, value in
-              ChartDataRecord("Sample \(index + 1)", value: value, id: String(index))
-            }, title: "Sparkline data")
-        }
+      }
     }
 
   }

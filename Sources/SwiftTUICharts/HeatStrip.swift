@@ -38,18 +38,22 @@ public struct HeatStrip<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
-    let maximumValue = max(1, entries.map { abs($0.value) }.max() ?? 1)
+    // The mark geometry: the intensity of each entry's cell.
+    let marks = chartMarks(fractions: barChartFractions(entries))
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
-      VStack(alignment: .leading, spacing: 0) {
-        heatStripBody(
-          entries: entries,
-          maximumValue: maximumValue,
-          cellWidth: cellWidth
-        )
-      }.accessibilityRepresentation {
-        ChartDataView(barChartData(entries), title: "HeatStrip data")
+      ChartMarks(
+        geometry: AnimatableArray(marks), data: barChartData(entries), title: "HeatStrip data"
+      ) { sample in
+        VStack(alignment: .leading, spacing: 0) {
+          heatStripBody(
+            entries: entries,
+            fractions: chartFractions(
+              marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks),
+            cellWidth: cellWidth
+          )
+        }
       }
     }
   }
