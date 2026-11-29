@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SwiftTUI/swift-tui.git",
       "state" : {
-        "revision" : "d5d5f5c12e232b10ac54c1daeb717b97a56c7f36",
-        "version" : "0.25.1"
+        "revision" : "19192379632e5faabea1b9563428892f699bd319",
+        "version" : "0.26.0"
       }
     }
   ],
