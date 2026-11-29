@@ -21,6 +21,10 @@ BarChart("Requests", entries: [
 .chartDataUnit("requests")
 ```
 
+While a chart animates a data change, only its marks move. The data review
+reports the exact new values from the first frame, and never a value between
+two data sets.
+
 Units cannot be inferred from a `Double`. Supply them with `chartDataUnit(_:)`.
 An individual `ChartDataRecord.unit` overrides that environment value. Finite
 numeric values use the source `Double` representation without display rounding;

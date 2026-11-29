@@ -24,6 +24,7 @@ versions and upgrades independently of your app's runtime integration.
 
 - <doc:Getting-Started>
 - <doc:Building-Dashboards>
+- <doc:Animating-Chart-Data>
 
 ### Metric Views
 

@@ -31,6 +31,9 @@ One file per chart family (`BarChart.swift`, `LineChart.swift`, …) plus:
   and the timeline/legend row renderers.
 - `ChartMetricFormatting.swift`: chart-local metric/track formatting that
   mirrors the framework's built-in metric controls for output parity.
+- `ChartAnimationSupport.swift`: `ChartMarks`, the view that animates the
+  marks of a chart, and the rules for drawing a sampled frame. See
+  [Animation](#animation).
 - `*Support.swift`: per-family layout math, kept pure and unit-testable.
 - `LineChart*.swift`: domain, axes, tick, rasterization, and composition
   support for the line-chart family.
@@ -51,6 +54,148 @@ source values and relationships. Headers preserve authored names. See
 also expand stacked/threshold charts and split multi-series plots into labeled
 small multiples on a common scale.
 
+## Animation
+
+A chart animates a change of its data when the change happens inside an
+animation: `withAnimation`, `animation(_:value:)`, or a transaction that
+carries an animation. A change with no animation, `withAnimation(nil)`, a
+transaction that disables animations and reduce motion draw the new data at
+once. Animation needs `swift-tui` 0.23.0 or later. The package also builds
+with 0.21.x and 0.22.x, and then draws each change at once.
+
+### Which charts animate
+
+| Chart | Animates | Mark geometry that the framework interpolates |
+| --- | --- | --- |
+| `Meter` | Yes | The filled fraction of the track. |
+| `ThresholdGauge` | Yes | The position of the value marker along the track. |
+| `BulletChart` | Yes | The filled fraction of the track and the position of the target marker. |
+| `BarChart` | Yes | The filled fraction of each entry's track. |
+| `ColumnChart` | Yes | The fraction of the chart height that each column reaches. |
+| `HeatStrip` | Yes | The intensity of each cell. The cell steps through the intensity glyphs. |
+| `ComparisonChart` | Yes | The filled fraction and the position of the baseline marker of each entry. |
+| `StackedBarChart` | Yes | The share of the track that each segment takes, and the share that stays unfilled. |
+| `Sparkline` | Yes | The level of each sample. |
+| `CalendarHeatmap` | Yes | The intensity of each day. |
+| `LineChart` (line, area, step) | Yes | The position of each point in the plot. |
+| `Timeline` | No | None. The entries are rows of text. |
+| `Legend` | No | None. The items are labels. |
+| `ChartDataView` | No | None. The view is a review of the exact source values. |
+
+No chart interpolated its marks through the views it is composed of. The
+framework did, and does, two related things by itself:
+
+- A row, an item or a cell that a data change adds or removes inside an
+  animation fades in or out with the framework's insertion and removal
+  transition. This is all that a `Timeline` and a `Legend` do, and it is what
+  a new row of a `BarChart` does.
+- The tracks of `ThresholdGauge`, `BulletChart` and `ComparisonChart` have a
+  view for each cell. Without animated marks, the framework fades the cells
+  whose glyph changed while the marker jumps to its new cell.
+
+A tone is a category. The framework does not interpolate between the semantic
+styles that tones resolve to, so a tone change draws at once.
+
+### Authored data and mark geometry
+
+`ChartMarks` is the only view in the package that conforms to `Animatable`.
+It is internal, so the public API has no animation declarations. Each chart
+with marks draws them through it.
+
+- The chart holds the **authored data**: the values, entries or series that
+  its author passed. The framework never writes to a chart. The title, the
+  summary, the value labels, the legend, the scale and the accessibility data
+  come from the authored data. They show the new data from the first frame
+  of an animation, and the accessibility data never reports a value between
+  two data sets.
+- `ChartMarks` holds the **mark geometry**: where the marks are, in plot units
+  from 0 through 1. The chart computes the geometry from the authored data
+  against the authored scale.
+
+The getter of `ChartMarks.animatableData` returns the geometry of the
+authored data. The setter stores the geometry of one frame apart from it, as
+the **sample**, and is the only writer of the sample. The marks draw from the
+sample when there is one. This is sound because of how the framework uses
+the property:
+
+- The framework reads `animatableData` only from the view that the chart
+  built. That value is the target of the animation.
+- An animation starts at the preceding target. When a new target arrives in
+  flight, the animation continues from the framework's own sample. The
+  framework never reads the data back from a view that it wrote a sample
+  into.
+- The framework calls the setter on a copy of the view, and only when the
+  sample differs from the target. At rest there is no sample, and a chart
+  draws exactly what it drew before it could animate.
+
+The header of a chart is outside `ChartMarks`. The label and the summary are
+the author's own views, and the framework does not evaluate them again while
+the marks move. The accessibility data is inside `ChartMarks`: see
+[Limits](#limits).
+
+### The scale follows the authored data
+
+A domain, a maximum, a total, the threshold bands of a gauge, axis ticks,
+axis labels and the baseline row are the scale of a chart. The scale does not
+interpolate. It follows the authored data at once, so an axis label never
+shows a value between two data sets.
+
+The marks interpolate in plot units and not in data units. A mark moves from
+the cell where the old data drew it to the cell where the new data draws it,
+so the first frame of an animation shows the marks where they were. Marks
+that interpolate in data units against the new scale would jump on that
+frame whenever the scale changes.
+
+### A change in the number of marks
+
+`AnimatableArray` cannot interpolate arrays of different lengths. The
+framework then gives the setter the old array on every frame of the
+animation. A sample whose length differs from the authored geometry is the
+geometry of other data, so a chart ignores it:
+
+- When the number of entries, samples, segments, cells or series changes, the
+  chart draws the new data at once. Labels, tones and identity come from the
+  new data on every frame in any case.
+- A `LineChart` keeps one array for each series. A series whose number of
+  points changed draws at once, and the other series animate.
+- A mark that the data omits is a gap: a nonfinite sparkline sample or line
+  point, or a day without data. A mark animates only when it is present before
+  and after the change. A mark that appears or disappears takes its new state
+  at once.
+
+The framework still runs the animation of such a change, from the old array,
+without moving a mark. A new change that arrives while it is in flight
+continues from the old array too. It draws at once when its number of marks
+differs from the old data. It animates from the old marks when it returns to
+their number.
+
+### Overshoot and nonfinite data
+
+A spring with bounce samples values beyond its two ends. `chartDrawnFraction`
+confines every sampled fraction to the range from 0 through 1, so a track
+never grows past its width, a column never passes the chart height and a
+point never leaves the plot. The shares of a stacked track are scaled when
+their sum passes 1.
+
+Nonfinite data draws as it did before. The mark geometry of nonfinite data is
+finite: it holds the fraction that the chart draws for the value, or a gap.
+
+### Limits
+
+- The body of `ChartMarks` runs on every frame of an animation: the marks
+  and the `ChartDataView` of the chart. To hold a chart still, apply
+  `.transaction { $0.disablesAnimations = true }` to it.
+- The framework does not animate an `Animatable` view in the rows of a lazy
+  stack. A chart in such a row draws each change at once.
+- In `swift-tui` 0.26.0, a view that the framework evaluates again on its own
+  inside the content of `accessibilityRepresentation(representation:)` or
+  `accessibilityChildren(children:)` makes the framework paint the
+  representation. This is why `ChartMarks` contains the accessibility data of
+  its chart, and why no view inside it conforms to `Animatable`. It also
+  affects a chart that an author puts inside such content of their own: while
+  that chart animates, the framework paints the author's representation.
+  Disable the animations of a chart in that position.
+
 ## Tests
 
 - Pure math suites (`LineChartDomainTests`, `ChartCoordinateConversionTests`,
@@ -65,6 +210,11 @@ small multiples on a common scale.
 - The `FrameworkStress*` suites exercise retained-render churn. Each generation
   renders under a retained graph. The suites compare its raster and semantics
   with a fresh render.
+- `ChartDataAnimationTests` and `ChartAnimationBehaviorTests` step every
+  animating chart frame by frame on the framework's run loop, with
+  `SwiftTUITestSupport`'s `RunLoopTestHarness` and a virtual clock. They need
+  `swift-tui` 0.24.0 or later. `ChartMarkGeometryTests` covers the mark
+  geometry and the rules for a sampled frame as pure functions.
 
 ## Numeric input boundaries
 
