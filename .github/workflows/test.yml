@@ -4,8 +4,9 @@ name: Test
 # from a fresh clone with native tools only, resolving swift-tui through its
 # public tagged HTTPS dependency, and its test suite and public API baseline
 # pass. This runs the same command as the org root's
-# //:swift_tui_charts_native_gate (swiftly-managed `swift test` + API check),
-# so a red here means the org gate would be red too.
+# //:swift_tui_charts_native_gate (the chart gallery's command line, the
+# swiftly-managed `swift test`, and the API check), so a red here means the
+# org gate would be red too.
 #
 # Lane shape (swift-tui-org plan 2026-08-25-001 Stage 4):
 #   * push / pull_request  — Linux `swift test` + API baseline, and the
@@ -213,7 +214,9 @@ jobs:
 
       # --target, not --product: the target build is exactly the
       # SwiftTUICharts closure (charts + SwiftTUIViews and below), without
-      # pulling deliberately non-WASI targets from the swift-tui graph.
+      # pulling deliberately non-WASI targets from the swift-tui graph. It
+      # also leaves out this package's ChartGallery executable, which uses
+      # the SwiftTUI product and is a terminal app.
       - name: Cross-compile SwiftTUICharts for wasm32-wasi
         shell: bash
         env:
