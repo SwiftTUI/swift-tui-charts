@@ -32,9 +32,6 @@ struct LoadPanel: View {
 The track fills from 20% to 85% in 400 ms. The summary shows `85%` from the
 first frame.
 
-Animation needs SwiftTUI 0.23.0 or later. With an earlier release a chart
-draws each change at once.
-
 ## What Animates
 
 These charts move their marks:

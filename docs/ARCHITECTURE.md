@@ -14,7 +14,7 @@ on the public `SwiftTUIViews` authoring surface of
   `PrimitiveView`/`ResolvableView` conformance, no `ResolveContext`, and no
   package-access lowering anywhere in this repository.
 - The single dependency of the library target is the `SwiftTUIViews` product, bounded
-  with `.upToNextMajor(from: "0.21.0")` to public `swift-tui` tags. The gallery
+  with `.upToNextMajor(from: "0.26.0")` to public `swift-tui` tags. The gallery
   and the tests use more products of the same package: `SwiftTUI` for the
   gallery, and `SwiftTUIRuntime` and `SwiftTUITestSupport` for the tests. The `SwiftTUIViews` product re-exports
   `SwiftTUICore`. `SwiftTUICore` re-exports `SwiftTUIGraph` and
@@ -113,8 +113,7 @@ A chart animates a change of its data when the change happens inside an
 animation: `withAnimation`, `animation(_:value:)`, or a transaction that
 carries an animation. A change with no animation, `withAnimation(nil)`, a
 transaction that disables animations and reduce motion draw the new data at
-once. Animation needs `swift-tui` 0.23.0 or later. The package also builds
-with 0.21.x and 0.22.x, and then draws each change at once.
+once.
 
 ### Which charts animate
 
@@ -330,9 +329,9 @@ finite: it holds the fraction that the chart draws for the value, or a gap.
   with a fresh render.
 - `ChartDataAnimationTests` and `ChartAnimationBehaviorTests` step every
   animating chart frame by frame on the framework's run loop, with
-  `SwiftTUITestSupport`'s `RunLoopTestHarness` and a virtual clock. They need
-  `swift-tui` 0.24.0 or later. `ChartMarkGeometryTests` covers the mark
-  geometry and the rules for a sampled frame as pure functions.
+  `SwiftTUITestSupport`'s `RunLoopTestHarness` and a virtual clock.
+  `ChartMarkGeometryTests` covers the mark geometry and the rules for a
+  sampled frame as pure functions.
 - `GalleryTests` drives the gallery on the run loop with `RunLoopTestHarness`:
   keys, clicks and resizes go through the input dispatch of the framework, and
   the tests read the frames that the run loop presents. The suite also checks
@@ -373,5 +372,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects framework `>= 0.21.0` and `< 1.0.0` through a public
+The native manifest selects framework `>= 0.26.0` and `< 1.0.0` through a public
 tagged HTTPS dependency. No coordination checkout or compile-time flag is needed.

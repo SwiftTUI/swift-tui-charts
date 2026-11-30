@@ -19,7 +19,7 @@ Add the `SwiftTUICharts` product to your SwiftTUI target.
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.24.0")),
+  .package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.26.0")),
   .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", .upToNextMajor(from: "0.22.0")),
 ],
 targets: [
