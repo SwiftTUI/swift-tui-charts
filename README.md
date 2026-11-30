@@ -1,42 +1,21 @@
-# SwiftTUICharts
-
-**Compact charts for SwiftTUI apps: bar, column, line, and stacked-bar charts, meters, gauges, sparklines, heatmaps, and timelines.**
+# SwiftTUI Charts
 
 ![Swift 6.4](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%2015%2B%20%C2%B7%20Linux%20%C2%B7%20WASI-1E90FF)
 ![Status](https://img.shields.io/badge/status-0.22.0%20pre--release-DAA520)
 ![License](https://img.shields.io/badge/license-MIT-3DA639)
 
-`swift-tui-charts` is a chart library for [SwiftTUI](https://swifttui.sh). Every chart is an ordinary SwiftTUI `View`.
+Charts for SwiftTUI apps, drawn in terminal cells: meters, gauges, bars, columns, lines, sparklines, heatmaps and timelines. Each chart is an ordinary SwiftTUI `View` that takes plain Swift values.
 
+This is not a port of Apple's [Swift Charts](https://developer.apple.com/documentation/charts). Terminal cells are too coarse for its grammar of composable marks, so this library has a typed view for each kind of chart.
 
-This library is not a port of Apple's [Swift Charts](https://developer.apple.com/documentation/charts). Swift Charts
-builds every chart from a composable `Chart` grammar: mark types like `BarMark`, and data-driven modifiers.  
-Terminal cells are too coarse for that grammar to survive, so SwiftTUICharts ships typed
-chart views instead.
+<img src="Media/column-chart.gif" width="504" alt="A column chart of energy by hour moving between three sets of data">
 
-```swift
-import SwiftTUI
-import SwiftTUICharts
+## Usage
 
-struct Dashboard: View {
-  var body: some View {
-    VStack(alignment: .leading, spacing: 1) {
-      Meter("Budget", value: 84, total: 100, tone: .warning)
-      Sparkline("Traffic", values: [24, 36, 32, 54, 72, 66, 84], tone: .info)
-      BarChart("Queues", entries: [
-        .init("sync", value: 18, tone: .info),
-        .init("api", value: 12, tone: .success),
-        .init("jobs", value: 8, tone: .warning),
-      ])
-    }
-  }
-}
-```
+[Usage guide](https://swifttui.sh/docs/charts/documentation/swifttuicharts/getting-started) · [API reference](https://swifttui.sh/docs/charts/documentation/swifttuicharts)
 
-## Installation
-
-Add the `SwiftTUICharts` product from `swift-tui-charts` to your `Package.swift`:
+Add the `SwiftTUICharts` product to your SwiftTUI target.
 
 ```swift
 dependencies: [
@@ -54,45 +33,58 @@ targets: [
 ]
 ```
 
-## Chart families
+Give a chart its values and place it like any other view. Change the values inside `withAnimation`, or put `.animation(_:value:)` on the chart, and its marks move to the new data while labels and scales change at once. [Animating chart data](https://swifttui.sh/docs/charts/documentation/swifttuicharts/animating-chart-data) has the rules, including what a chart does when the number of marks changes.
 
-| View | What it shows |
-| --- | --- |
-| `Meter` | A single fractional value on a horizontal track |
-| `ThresholdGauge` | A value against authored threshold bands |
-| `BarChart` / `ColumnChart` | Labeled values as horizontal bars / vertical columns |
-| `ComparisonChart` | Current values against baselines |
-| `BulletChart` | A value against a target marker |
-| `StackedBarChart` | Segmented totals in one track |
-| `Sparkline` | A compact trend line in one row |
-| `HeatStrip` | Relative intensity as a strip of heat cells |
-| `CalendarHeatmap` | GitHub-style weekday × week activity grid |
-| `LineChart` | Multi-series `.line`/`.area`/`.step` plots with date- or value-aware axes |
-| `Timeline` | Ordered events with tone-accented connectors |
-| `Legend` | Labels paired with semantic tones |
+```swift
+import SwiftTUI
+import SwiftTUICharts
 
-Charts carry an accessibility summary for `VoiceOver`, participate in terminal
-capability degradation (`true-color` down to `preview-ascii`), and render
-identically across the terminal, web, SwiftUI, and Android hosts.
+struct Dashboard: View {
+  @State private var busy = false
 
-## Documentation & support
-
-- API reference: <https://swifttui.sh/docs/charts/documentation/swifttuicharts/>
-- [Building dashboards guide](https://swifttui.sh/docs/charts/documentation/swifttuicharts/building-dashboards)
-
-
-## Development
-
-```bash
-swiftly run swift build        # build
-swiftly run swift test         # full test suite (fixtures included)
+  var body: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Meter("Load", value: busy ? 0.84 : 0.31, tone: busy ? .warning : .success)
+      ColumnChart("Requests per hour", entries: [
+        .init("09", value: busy ? 72 : 24),
+        .init("10", value: busy ? 66 : 36),
+        .init("11", value: busy ? 84 : 32),
+      ])
+      Button(busy ? "Quiet hour" : "Busy hour") {
+        withAnimation(.easeInOut) { busy.toggle() }
+      }
+    }
+  }
+}
 ```
 
-## License
+Run `swift run -c release chart-gallery` from this package. Use ↑/↓ to browse and Space to move the chart to its next set of data.
 
-[MIT](LICENSE).
+## Charts
 
-## Version compatibility
+<table>
+<thead><tr><th>Chart</th><th width="532">Preview</th></tr></thead>
+<tbody>
+<tr><td><code>Meter</code><br>One value as a share of its total, drawn as the filled part of a track.</td><td><img src="Media/meter.png" width="504" alt="Three meters for battery charge, solar output and wind output"></td></tr>
+<tr><td><code>ThresholdGauge</code><br>A marker on a track divided into bands. The marker takes the tone of the band it is in.</td><td><img src="Media/threshold-gauge.png" width="504" alt="Three feeder loads as markers on tracks divided into bands"></td></tr>
+<tr><td><code>BarChart</code><br>Labeled values as horizontal bars scaled to the largest, each bar in its own tone.</td><td><img src="Media/bar-chart.png" width="504" alt="Five horizontal bars of power output, one for each generating unit"></td></tr>
+<tr><td><code>ColumnChart</code><br>Values in order, such as hours or days, as columns above short labels.</td><td><img src="Media/column-chart.png" width="504" alt="Twelve columns of energy by hour that rise toward midday"></td></tr>
+<tr><td><code>ComparisonChart</code><br>Current values as bars with a marker at each baseline, to show what is ahead of or behind a forecast.</td><td><img src="Media/comparison-chart.png" width="504" alt="Bars for solar, wind and battery energy with markers at their forecasts"></td></tr>
+<tr><td><code>BulletChart</code><br>One value as a bar on a scale, with a marker at its target.</td><td><img src="Media/bullet-chart.png" width="504" alt="Three bars for renewable share, yield and reserve, each with a target marker"></td></tr>
+<tr><td><code>StackedBarChart</code><br>The parts of a whole as segments of one bar, measured against their sum or a total that you set.</td><td><img src="Media/stacked-bar-chart.png" width="504" alt="Two bars split into wind, battery and diesel segments above a legend"></td></tr>
+<tr><td><code>Sparkline</code><br>A trend in one row: a block for each sample, scaled from the lowest value to the highest.</td><td><img src="Media/sparkline.png" width="504" alt="Sparklines of wind speed, irradiance and grid frequency"></td></tr>
+<tr><td><code>HeatStrip</code><br>A row of cells that shade with the value, for intensity across ordered categories.</td><td><img src="Media/heat-strip.png" width="504" alt="Two rows of shaded cells for demand and solar output in two-hour blocks"></td></tr>
+<tr><td><code>CalendarHeatmap</code><br>A cell for each day, shaded by value and arranged in weeks under month labels.</td><td><img src="Media/calendar-heatmap.png" width="504" alt="A grid of shaded days from January to October, one row for each weekday"></td></tr>
+<tr><td><code>LineChart</code> with <code>.line</code> series<br>One or more series as lines over shared axes of numbers or dates, with a legend.</td><td><img src="Media/line-chart.png" width="504" alt="Two lines for energy used and energy generated per day"></td></tr>
+<tr><td><code>LineChart</code> with <code>.area</code> series<br>A series with the area between its line and a baseline filled.</td><td><img src="Media/area-chart.png" width="504" alt="Surplus power over a day as a line with the area to zero filled"></td></tr>
+<tr><td><code>LineChart</code> with <code>.step</code> series<br>Levels that hold until the next point, drawn as steps.</td><td><img src="Media/step-chart.png" width="504" alt="Planned and actual battery dispatch as two stepped lines"></td></tr>
+<tr><td><code>Timeline</code><br>Events in order, each with a tone and an optional line of detail.</td><td><img src="Media/timeline.png" width="504" alt="Four logged events on a vertical line, three with a line of detail"></td></tr>
+<tr><td><code>Legend</code><br>A key that pairs each label with a marker in its tone.</td><td><img src="Media/legend.png" width="504" alt="Two legends: the sources of supply and the states of a feeder"></td></tr>
+</tbody>
+</table>
 
-See the [compatibility policy](docs/COMPATIBILITY.md) for supported major lines,
-independent dependency adoption, and experimental interfaces.
+Each chart carries an accessibility summary and its source values as [navigable data](docs/ACCESSIBILITY.md). `ChartDataView` is that data review as a view of its own: show it for exact values, or use it as the accessible alternative to a custom graphic. Charts degrade with the color capability of the terminal, from true color down to ASCII without color, and render on the terminal, web, SwiftUI and Android hosts.
+
+## Compatibility and license
+
+The [compatibility policy](docs/COMPATIBILITY.md) describes the supported version lines. SwiftTUI Charts is available under the [MIT license](LICENSE).
