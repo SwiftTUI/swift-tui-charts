@@ -49,7 +49,7 @@ public struct ComparisonChart<Label: View, Summary: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks), data: comparisonChartData(entries),
+        geometry: ChartMarkVector(marks), data: comparisonChartData(entries),
         title: "ComparisonChart data"
       ) { sample in
         let drawn = chartDrawnMarks(sample, authored: marks, coordinates: 2) ?? marks

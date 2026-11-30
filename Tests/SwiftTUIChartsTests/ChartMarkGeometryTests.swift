@@ -40,6 +40,84 @@ struct ChartMarkGeometryTests {
     }
   }
 
+  // MARK: - The vector that the framework interpolates
+
+  @Test("A mark vector adds and subtracts position by position, with zeros past its end")
+  func vectorArithmetic() {
+    let short = ChartMarkVector([1, 2])
+    let long = ChartMarkVector([10, 20, 30, 40])
+    #expect((short + long).prefix(4) == [11, 22, 30, 40])
+    #expect((long + short).prefix(4) == [11, 22, 30, 40])
+    #expect((long - short).prefix(4) == [9, 18, 30, 40])
+    #expect((short - long).prefix(4) == [-9, -18, -30, -40])
+    #expect(short + .zero == short && .zero + short == short)
+    #expect((short - short) == .zero)
+    #expect(short.prefix(4) == [1, 2, 0, 0] && short.prefix(1) == [1] && short.count == 2)
+    #expect(short[1] == 2 && short[5] == 0 && short[-1] == 0)
+
+    var scaled = long
+    scaled.scale(by: 0.5)
+    #expect(scaled.prefix(4) == [5, 10, 15, 20])
+    #expect(short.magnitudeSquared == 5 && ChartMarkVector.zero.magnitudeSquared == 0)
+  }
+
+  @Test("Mark vectors that differ only in zeros at their ends are equal")
+  func vectorEquality() {
+    #expect(ChartMarkVector([1, 2]) == ChartMarkVector([1, 2, 0, 0]))
+    #expect(ChartMarkVector([0, 0]) == .zero)
+    #expect(ChartMarkVector([1, 2]) != ChartMarkVector([1, 2, 3]))
+    #expect(ChartMarkVector([1, 2]) != ChartMarkVector([2, 1]))
+  }
+
+  @Test("The framework's interpolation is defined between vectors of any two lengths")
+  func vectorInterpolation() {
+    // What the animation controller computes for a sample: from + (to - from) * progress.
+    func sample(_ from: ChartMarkVector, _ to: ChartMarkVector, _ progress: Double)
+      -> ChartMarkVector
+    {
+      var delta = to - from
+      delta.scale(by: progress)
+      return from + delta
+    }
+    let two = ChartMarkVector([1, 0.25, 1, 0.75])
+    let three = ChartMarkVector([1, 0.75, 1, 0.25, 1, 1])
+    // More marks: the marks that stay interpolate, and the new mark comes from zeros.
+    #expect(sample(two, three, 0.5).prefix(6) == [1, 0.5, 1, 0.5, 0.5, 0.5])
+    #expect(sample(two, three, 0) == two)
+    #expect(sample(two, three, 1) == three)
+    // Fewer marks: the sample is longer than the new geometry, and its end goes to zeros.
+    let fewer = sample(three, two, 0.5)
+    #expect(fewer.count == 6)
+    #expect(fewer.prefix(6) == [1, 0.5, 1, 0.5, 0.5, 0.5])
+    #expect(sample(three, two, 1) == two)
+    // The presence of a mark that both have stays exactly 1 for any progress.
+    for progress in [0.1, 0.3, 0.7, 1.08, -0.04] {
+      #expect(sample(two, three, progress)[0] == 1)
+      #expect(sample(three, two, progress)[2] == 1)
+    }
+  }
+
+  @Test("A keyed vector matches the parts of two data sets by key")
+  func keyedVectorArithmetic() {
+    let old = ChartKeyedMarkVector(["cpu": ChartMarkVector([1, 2]), "mem": ChartMarkVector([4])])
+    let new = ChartKeyedMarkVector(["mem": ChartMarkVector([6, 8]), "disk": ChartMarkVector([3])])
+    let sum = old + new
+    #expect(sum["cpu"].prefix(2) == [1, 2] && sum["mem"].prefix(2) == [10, 8])
+    #expect(sum["disk"].prefix(1) == [3] && sum["net"] == .zero)
+    let difference = new - old
+    #expect(difference["cpu"].prefix(2) == [-1, -2] && difference["mem"].prefix(2) == [2, 8])
+    #expect(difference["disk"].prefix(1) == [3])
+
+    var scaled = old
+    scaled.scale(by: 2)
+    #expect(scaled["cpu"].prefix(2) == [2, 4] && scaled.magnitudeSquared == 4 * 21)
+    #expect((old - old) == .zero && old + .zero == old)
+    #expect(old == ChartKeyedMarkVector(["cpu": .init([1, 2, 0]), "mem": .init([4]), "x": .zero]))
+    #expect(old != new)
+  }
+
+  // MARK: - What a chart draws for a sample
+
   @Test("Drawn marks are the sample for marks present on both sides, confined to the plot")
   func drawnMarks() {
     let authored: [Double] = [1, 0.2, 1, 0.8]
@@ -59,27 +137,32 @@ struct ChartMarkGeometryTests {
       chartDrawnMarks(
         .init([1, 0.5, 2, 1, -1, 0.5]), authored: [1, 0, 0, 1, 1, 1], coordinates: 2)
         == [1, 0.5, 1, 1, 0, 0.5])
-  }
-
-  @Test("A sample with another number of marks is ignored")
-  func drawnMarksOfAnotherLength() {
-    let authored: [Double] = [1, 0.2, 1, 0.8]
-    #expect(chartDrawnMarks(.init([1, 0.5]), authored: authored, coordinates: 1) == nil)
-    #expect(
-      chartDrawnMarks(.init([1, 0.5, 1, 0.6, 1, 0.9]), authored: authored, coordinates: 1) == nil)
-    #expect(chartDrawnMarks(.init([]), authored: authored, coordinates: 1) == nil)
     // Geometry that is not in the layout of its marks draws as authored.
     #expect(chartDrawnMarks(.init([1, 0.5, 1]), authored: [1, 0.2, 1], coordinates: 1) == nil)
   }
 
-  @Test("A mark that is missing before or after a change does not interpolate")
-  func drawnMarksWithMissingMarks() {
+  @Test("The marks of a longer sample that the new data still has draw from its first numbers")
+  func drawnMarksOfALongerSample() {
+    // The old data had three marks and the new data has two. The third mark is on its way to
+    // zeros, and a chart that draws each entry on its own does not draw it.
+    let authored: [Double] = [1, 0.2, 1, 0.8]
+    #expect(
+      chartDrawnMarks(.init([1, 0.5, 1, 0.6, 0.5, 0.45]), authored: authored, coordinates: 1)
+        == [1, 0.5, 1, 0.6])
+    // A sample that is shorter than the authored geometry is 0 past its end.
+    #expect(
+      chartDrawnMarks(.init([1, 0.5]), authored: authored, coordinates: 1) == [1, 0.5, 1, 0.8])
+    #expect(chartDrawnMarks(.zero, authored: authored, coordinates: 1) == nil)
+  }
+
+  @Test("A mark that the new data omits is not drawn, and a mark that enters draws at once")
+  func drawnMarksThatEnterAtOnce() {
     // The second mark is missing in the authored data: it stays missing.
     #expect(
       chartDrawnMarks(.init([1, 0.5, 0.4, 0.3]), authored: [1, 0.2, 0, 0], coordinates: 1)
         == [1, 0.5, 0, 0])
-    // The second mark was missing before: its presence is between 0 and 1, and it draws at its
-    // authored fraction at once.
+    // The second mark is new or was a gap: its presence is between 0 and 1, and it draws at
+    // its authored fraction at once.
     #expect(
       chartDrawnMarks(.init([1, 0.5, 0.4, 0.3]), authored: [1, 0.2, 1, 0.8], coordinates: 1)
         == [1, 0.5, 1, 0.8])
@@ -87,11 +170,91 @@ struct ChartMarkGeometryTests {
     #expect(
       chartDrawnMarks(.init([1, 0.5, 1.1, 0.9]), authored: [1, 0.2, 1, 0.8], coordinates: 1)
         == [1, 0.5, 1, 0.8])
-    // Marks that replace no marks: `AnimatableArray` scales them up from its zero, the empty
-    // array, so every presence is below 1 and nothing moves.
+    // Marks that replace no marks all enter, so nothing moves.
     #expect(
       chartDrawnMarks(.init([0.5, 0.1, 0.5, 0.4]), authored: [1, 0.2, 1, 0.8], coordinates: 1)
         == nil)
+  }
+
+  @Test("A mark of a whole enters from zero")
+  func drawnMarksThatEnterFromZero() {
+    // The second mark is half way in: it draws at its sampled share.
+    #expect(
+      chartDrawnMarks(
+        .init([1, 0.7, 0.5, 0.2]), authored: [1, 0.6, 1, 0.4], coordinates: 1, entering: .fromZero)
+        == [1, 0.7, 1, 0.2])
+  }
+
+  @Test("A mark of a series enters from the nearest mark that stays, and travels with it")
+  func drawnMarksThatEnterFromAStayingMark() {
+    // A series of two points gets a third point. The second point is on its way from 0.75 to
+    // 0.5, and the third is to end at 1.
+    let authored: [Double] = [1, 0, 1, 0.5, 1, 1]
+    func drawn(_ progress: Double) -> [Double]? {
+      let second = 0.75 + (0.5 - 0.75) * progress
+      return chartDrawnMarks(
+        .init([1, 0, 1, second, progress, progress]), authored: authored, coordinates: 1,
+        entering: .fromStayingMark)
+    }
+    // On the first frame the new point is on the point that stays.
+    #expect(drawn(0) == [1, 0, 1, 0.75, 1, 0.75])
+    // Half way, the point that stays is at 0.625, and the new point is half of its final
+    // distance beyond it.
+    #expect(drawn(0.5) == [1, 0, 1, 0.625, 1, 0.875])
+    #expect(drawn(1) == nil)
+    // The points keep their order on every frame.
+    for progress in stride(from: 0.0, through: 1.2, by: 0.1) {
+      let marks = drawn(progress) ?? authored
+      #expect(marks[1] <= marks[3] && marks[3] <= marks[5])
+    }
+
+    // A mark before the first mark that stays enters from that mark.
+    #expect(
+      chartDrawnMarks(
+        .init([0.5, 0.1, 1, 0.5]), authored: [1, 0.25, 1, 1], coordinates: 1,
+        entering: .fromStayingMark) == [1, 0.125, 1, 0.5])
+    // With no mark that stays, the marks draw as authored.
+    #expect(
+      chartDrawnMarks(
+        .init([0.5, 0.1, 0.5, 0.4]), authored: [1, 0.2, 1, 0.8], coordinates: 1,
+        entering: .fromStayingMark) == nil)
+  }
+
+  @Test("The marks of a series that the new data no longer has fold into the last mark that stays")
+  func exitingMarks() {
+    // A series of three points loses its third point, which was at 1. The second point is on
+    // its way from 0.5 to 1.
+    let authored: [Double] = [1, 0, 1, 1]
+    func exiting(_ progress: Double) -> [Double] {
+      let second = 0.5 + (1 - 0.5) * progress
+      return chartExitingMarks(
+        .init([1, 0, 1, second, 1 - progress, 1 * (1 - progress)]), authored: authored,
+        coordinates: 1)
+    }
+    // On the first frame the point is where the old data drew it.
+    #expect(exiting(0) == [1, 1])
+    // The second point passes 0.75 half way, and the third point is still beyond it.
+    #expect(exiting(0.5) == [1, 1])
+    #expect(exiting(1) == [])
+
+    // A point at 0.75 folds into a point that stays at 0.25.
+    func folding(_ progress: Double) -> [Double] {
+      chartExitingMarks(
+        .init([1, 0.25, 1 - progress, 0.75 * (1 - progress)]), authored: [1, 0.25],
+        coordinates: 1)
+    }
+    #expect(folding(0) == [1, 0.75])
+    #expect(folding(0.5) == [1, 0.5])
+    #expect(folding(0.75) == [1, 0.375])
+    // A spring passes the end: the point is gone.
+    #expect(folding(1.05) == [])
+
+    // There is nothing to fold into without a mark that stays, and no mark is left in a
+    // sample of the authored length.
+    let unanchored = ChartMarkVector([0.5, 0.2, 0.5, 0.4])
+    #expect(chartExitingMarks(unanchored, authored: [1, 0.4], coordinates: 1) == [])
+    #expect(chartExitingMarks(.init([1, 0.3]), authored: [1, 0.4], coordinates: 1) == [])
+    #expect(chartExitingMarks(nil, authored: [1, 0.4], coordinates: 1) == [])
   }
 
   // MARK: - The geometry of authored data
@@ -130,9 +293,11 @@ struct ChartMarkGeometryTests {
     let tight = StackedBarChartShares(entries: entries, total: 8)
     #expect(tight.filled == 1 && tight.separate == [0.5, 1])
 
+    // The filled share comes first, and an entry keeps its place when entries are added.
+    #expect(roomy.marks == [1, 0.5, 0, 1, 0.125, 0.125, 1, 0.375, 0.375])
     #expect(StackedBarChartShares(marks: roomy.marks) == roomy)
-    #expect(roomy.marks.count == 2 * (2 * entries.count + 1))
-    #expect(StackedBarChartShares(entries: [], total: nil).marks == [1, 0])
+    #expect(StackedBarChartShares(entries: [], total: nil).marks == [1, 0, 0])
+    #expect(StackedBarChartShares(marks: [1, 0, 0]).stacked == [])
   }
 
   @Test("Sparkline marks hold the presence and the level of each sample")
@@ -145,16 +310,39 @@ struct ChartMarkGeometryTests {
     #expect(sparklineGlyphString(marks: [1, 0, 1, 1, 0, 0.5]) == "▁█ ")
   }
 
-  @Test("Calendar marks hold the presence and the intensity of each cell")
+  @Test("Calendar marks hold the presence and the intensity of each cell, week by week")
   func calendarGeometry() {
+    // Two rows of three week columns.
     let marks = calendarHeatmapMarks(grid: [[nil, 0, 4], [8, -2, 1e-320]])
-    #expect(marks.count == 12)
-    #expect(Array(marks[0..<6]) == [0, 0, 1, 0, 1, 0.5])
-    #expect(Array(marks[6..<10]) == [1, 1, 1, 0.25])
+    #expect(marks.count == 3)
+    #expect(marks[0] == [0, 0, 1, 1])
+    #expect(marks[1] == [1, 0, 1, 0.25])
     // Only a day whose value is 0 has the intensity 0.
-    #expect(marks[10] == 1 && marks[11] > 0 && marks[11] < 0.25)
+    #expect(marks[2][0...1] == [1, 0.5])
+    #expect(marks[2][2] == 1 && marks[2][3] > 0 && marks[2][3] < 0.25)
     // A value that is not a number draws at the full intensity, as at rest.
-    #expect(calendarHeatmapMarks(grid: [[.nan, 2]]) == [1, 1, 1, 1])
+    #expect(calendarHeatmapMarks(grid: [[.nan, 2]]) == [[1, 1], [1, 1]])
+    #expect(calendarHeatmapMarks(grid: []) == [])
+  }
+
+  @Test("A week of a calendar heatmap keeps its day number when the range changes")
+  func calendarColumnDays() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    func day(_ index: Int) -> Date {
+      Date(timeIntervalSinceReferenceDate: Double(index * 86_400 + 43_200))
+    }
+    func firstDay(_ range: ClosedRange<Date>, _ weekStart: CalendarHeatmapWeekStart) -> Int {
+      calendarHeatmapFirstColumnDay(range: range, calendar: calendar, weekStart: weekStart)
+    }
+    // The reference date is a Monday, so day 0 starts a week that starts on Monday.
+    #expect(firstDay(day(0)...day(20), .monday) == 0)
+    #expect(firstDay(day(3)...day(20), .monday) == 0)
+    #expect(firstDay(day(7)...day(30), .monday) == 7)
+    #expect(firstDay(day(9)...day(9), .monday) == 7)
+    // A week that starts on Sunday starts a day earlier.
+    #expect(firstDay(day(0)...day(20), .sunday) == -1)
+    #expect(firstDay(day(7)...day(30), .sunday) == 6)
   }
 
   @Test("Line marks hold the presence and the plot position of each point")
@@ -200,7 +388,8 @@ struct ChartMarkGeometryTests {
           "comparison with total \(first) \(second)")
         expectUnit(sparklineMarks([first, second, 2]), "sparkline \(first) \(second)")
         expectUnit(
-          calendarHeatmapMarks(grid: [[first, second, nil]]), "calendar \(first) \(second)")
+          calendarHeatmapMarks(grid: [[first, second, nil]]).flatMap { $0 },
+          "calendar \(first) \(second)")
         let points: [LineChartPoint] = [.init(x: first, y: second), .init(x: 1, y: 2)]
         expectUnit(
           lineChartMarks(points: points, domain: plotDomain(series: [.init("s", points: points)])),
@@ -295,38 +484,67 @@ struct ChartMarkGeometryTests {
     }
   }
 
-  @Test("A sampled line chart keeps its series and ignores a sample of another shape")
+  @Test("A sampled line chart matches its series by label and their points by position")
   func sampledSeries() throws {
     let series: [LineChartSeries] = [
-      .init("a", points: [.init(x: 0, y: 0), .init(x: 1, y: 10)], style: .area, tone: .info),
+      .init("a", points: [.init(x: 0, y: 0), .init(x: 2, y: 10)], style: .area, tone: .info),
       .init("b", points: [.init(x: 0, y: 10), .init(x: 1, y: .nan), .init(x: 2, y: 0)]),
     ]
     let domain = plotDomain(series: series)
     let authored = series.map { lineChartMarks(points: $0.points, domain: domain) }
-    func sample(_ marks: [[Double]]) -> AnimatableArray<AnimatableArray<Double>> {
-      .init(marks.map { .init($0) })
+    #expect(authored == [[1, 0, 0, 1, 1, 1], [1, 0, 1, 0, 0, 0, 1, 1, 0]])
+    let keys = lineChartSeriesKeys(series)
+    #expect(keys == [.init(label: "a", occurrence: 0), .init(label: "b", occurrence: 0)])
+    func sampled(_ marks: [LineChartSeriesKey: [Double]]) -> [LineChartSeries]? {
+      lineChartSampledSeries(
+        series, authored: authored, keys: keys,
+        sample: ChartKeyedMarkVector(marks.mapValues { ChartMarkVector($0) }))
     }
 
-    #expect(lineChartSampledSeries(series, authored: authored, sample: nil) == nil)
-    #expect(lineChartSampledSeries(series, authored: authored, sample: sample(authored)) == nil)
-    // Another number of series.
-    #expect(
-      lineChartSampledSeries(series, authored: authored, sample: sample([authored[0]])) == nil)
+    #expect(lineChartSampledSeries(series, authored: authored, keys: keys, sample: nil) == nil)
+    #expect(sampled([keys[0]: authored[0], keys[1]: authored[1]]) == nil)
 
-    // The first series has a sample. The second has a sample with another number of points,
-    // so it draws its authored points.
-    let moved: [Double] = [1, 0, 0.5, 1, 0.5, 1.5]
-    let sampled = try #require(
-      lineChartSampledSeries(
-        series, authored: authored, sample: sample([moved, Array(authored[1].prefix(6))])))
-    #expect(sampled.map(\.label) == ["a", "b"])
-    #expect(sampled.map(\.style) == [.area, .line])
-    #expect(sampled[0].tone == .info)
-    #expect(sampled[0].points == [.init(x: 0, y: 0.5), .init(x: 0.5, y: 1)])
-    #expect(sampled[1].points.count == 3)
-    #expect(sampled[1].points[0] == LineChartPoint(x: 0, y: 1))
-    #expect(sampled[1].points[1].x.isNaN)
-    #expect(sampled[1].points[2] == LineChartPoint(x: 1, y: 0))
+    // The first series has a sample. The second has a label that the old data did not have,
+    // and the old data had a series that is gone.
+    let moved = try #require(
+      sampled([
+        keys[0]: [1, 0, 0.5, 1, 0.5, 1.5], .init(label: "gone", occurrence: 0): [1, 0.5, 0.5],
+      ]))
+    #expect(moved.map(\.label) == ["a", "b"])
+    #expect(moved.map(\.style) == [.area, .line])
+    #expect(moved[0].tone == .info)
+    #expect(moved[0].points == [.init(x: 0, y: 0.5), .init(x: 0.5, y: 1)])
+    #expect(moved[1].points.count == 3)
+    #expect(moved[1].points[0] == LineChartPoint(x: 0, y: 1))
+    #expect(moved[1].points[1].x.isNaN)
+    #expect(moved[1].points[2] == LineChartPoint(x: 1, y: 0))
+
+    // The first series had one point, at the middle of the plot. Half way, that point is a
+    // quarter of the way in, and the new point is half of its final distance beyond it.
+    let extended = try #require(sampled([keys[0]: [1, 0.25, 0.25, 0.5, 0.5, 0.5]]))
+    #expect(extended[0].points == [.init(x: 0.25, y: 0.25), .init(x: 0.75, y: 0.75)])
+
+    // The first series had a third point, at the right edge and half way up. Half way, it is
+    // on its way to the point that stays before it.
+    let shortened = try #require(
+      sampled([keys[0]: [1, 0, 0, 1, 0.75, 1, 0.5, 0.5, 0.25], keys[1]: authored[1]]))
+    #expect(
+      shortened[0].points
+        == [.init(x: 0, y: 0), .init(x: 0.75, y: 1), .init(x: 1, y: 0.75)])
+    #expect(shortened[1].points.count == 3)
+  }
+
+  @Test("Series with one label have keys in their order")
+  func seriesKeys() {
+    let keys = lineChartSeriesKeys([
+      .init("cpu", points: []), .init("", points: []), .init("cpu", points: []),
+      .init("", points: []),
+    ])
+    #expect(
+      keys == [
+        .init(label: "cpu", occurrence: 0), .init(label: "", occurrence: 0),
+        .init(label: "cpu", occurrence: 1), .init(label: "", occurrence: 1),
+      ])
   }
 }
 

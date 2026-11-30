@@ -201,26 +201,81 @@ frame whenever the scale changes.
 
 ### A change in the number of marks
 
-`AnimatableArray` cannot interpolate arrays of different lengths. The
-framework then gives the setter the old array on every frame of the
-animation. A sample whose length differs from the authored geometry is the
-geometry of other data, so a chart ignores it:
+A chart animates between two data sets with different numbers of marks. The
+framework's `AnimatableArray` cannot do this: it has no difference between
+arrays of two lengths, so the framework gives the setter the old array on
+every frame. The geometry of a chart with several marks is a
+`ChartMarkVector` instead. It stands for a sequence that is 0 past its end,
+and adds and subtracts position by position on the longer of two sequences.
+The framework's `from + (to - from) * t` is then defined for any two lengths.
 
-- When the number of entries, samples, segments, cells or series changes, the
-  chart draws the new data at once. Labels, tones and identity come from the
-  new data on every frame in any case.
-- A `LineChart` keeps one array for each series. A series whose number of
-  points changed draws at once, and the other series animate.
-- A mark that the data omits is a gap: a nonfinite sparkline sample or line
-  point, or a day without data. A mark animates only when it is present before
-  and after the change. A mark that appears or disappears takes its new state
-  at once.
+Each mark has a presence number before its coordinates: 1 for a mark and 0
+for a gap. The numbers of a mark that one data set does not have are zeros,
+so the presence of that mark is between 0 and 1 while the animation runs.
+`chartDrawnMarks` reads three cases from it:
 
-The framework still runs the animation of such a change, from the old array,
-without moving a mark. A new change that arrives while it is in flight
-continues from the old array too. It draws at once when its number of marks
-differs from the old data. It animates from the old marks when it returns to
-their number.
+- A mark that both data sets have **stays**. Its presence is exactly 1 on
+  every frame, and it draws at its sampled coordinates.
+- A mark that only the new data has, or that was a gap, **enters**. Its
+  presence is the progress of the animation.
+- A mark that only the old data has is past the end of the authored geometry.
+  The sample is then longer than the authored geometry, and a chart reads
+  the marks that the new data still has from its first numbers. Labels, tones
+  and identity come from the new data on every frame.
+- A mark that is a gap in the new data is not drawn. A gap is a sparkline
+  sample or a line point that is not finite, or a day without data.
+
+How a mark enters depends on what the mark is:
+
+| Chart | Marks match by | A mark that enters | A mark that the new data no longer has |
+| --- | --- | --- | --- |
+| `BarChart`, `ColumnChart`, `HeatStrip`, `ComparisonChart` | Position of the entry | Draws at once. The framework fades its views in. | Is not drawn. The framework fades its views out. |
+| `StackedBarChart` | Position of the entry | Grows from nothing. | Is not drawn. The other segments grow into its cells. |
+| `Sparkline` | Position of the sample | Starts on the last sample that stays and moves to its level. | Is not drawn. |
+| `LineChart` | Label of the series, then position of the point | Starts on the last point that stays, travels with it, and moves apart from it. | Folds into the last point that stays. |
+| `CalendarHeatmap` | Date of the day | Draws at once. | Is not drawn. |
+
+The reasons:
+
+- An entry of a bar chart, a column chart, a heat strip or a comparison
+  chart has a row, a column or a cell of its own. That place on the screen
+  cannot move, so the position is the identity that keeps each place
+  changing smoothly. The label and the value of the place change at once.
+  A new entry has no mark to come from, so it draws at its value.
+- The segments of a stacked track share its cells. A new segment that drew
+  at once would push the other segments aside on the first frame. It grows
+  from nothing instead, and the others make room.
+- The samples of a sparkline and the points of a line are a series. A new
+  one extends the series from its end: it starts on the last one that stays
+  and moves apart from it by the progress of the animation. The points keep
+  their order on every frame, so the line never doubles back. On the first
+  frame the line is exactly where the old data drew it.
+- The series of a line chart share one plot and differ by tone. A match by
+  position would hand the line of a removed first series to the series after
+  it. The series match by label, so a series keeps its line when other series
+  are added, removed or reordered. A series with a new label draws at once.
+  Series with one label match in their order.
+- A cell of a calendar heatmap shows another day when the range moves. A
+  match by position would step every cell from the day that it showed
+  before. The geometry holds each week under the day number of its first
+  day, so a day matches itself. A day whose value did not change does not
+  animate when the range moves.
+
+The framework behaves as follows with these vectors
+(`AnimationController.swift` and `Animation.swift` in `swift-tui` 0.26.0):
+
+- An animation completes on the progress of its curve. The spring solver
+  decides when a spring has settled from that progress alone, so the length of
+  a vector plays no part.
+- On the frame after the last sample, the framework gives the view its
+  target and does not call the setter. A chart at rest never holds the
+  longer sample of a change that removed marks.
+- A new target in flight starts from the sample of that frame, whatever its
+  length. The vector that results is as long as the longest of the three
+  data sets. A mark that all of them have keeps a presence of exactly 1 and
+  continues from where it is on screen.
+- The velocity that a spring carries into a new target is a projection of
+  one difference of vectors on another. Both are defined for any lengths.
 
 ### Overshoot and nonfinite data
 

@@ -49,7 +49,7 @@ public struct BarChart<Label: View, Summary: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks), data: barChartData(entries), title: "BarChart data"
+        geometry: ChartMarkVector(marks), data: barChartData(entries), title: "BarChart data"
       ) { sample in
         let fractions = chartFractions(
           marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks)

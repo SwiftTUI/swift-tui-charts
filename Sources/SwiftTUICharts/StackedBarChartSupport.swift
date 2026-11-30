@@ -87,19 +87,20 @@ struct StackedBarChartShares: Equatable {
     }
   }
 
-  /// The shares in mark geometry: 1 and then the share, for each share of `marks`.
+  /// The shares in the mark geometry of `marks`.
   init(marks: [Double]) {
-    let shares = chartFractions(marks: marks)
-    let count = (shares.count - 1) / 2
-    stacked = Array(shares.prefix(count))
-    filled = shares[count]
-    separate = Array(shares.suffix(count))
+    filled = marks[1]
+    let entries = stride(from: 3, to: marks.count - 2, by: 3)
+    stacked = entries.map { marks[$0 + 1] }
+    separate = entries.map { marks[$0 + 2] }
   }
 
-  /// The mark geometry: 1 and then the share, for the stacked shares, the filled share and
-  /// the separate shares.
+  /// The mark geometry: marks with two coordinates each. The first mark holds the filled
+  /// share. A mark for each entry follows, in entry order, with the stacked share and the
+  /// separate share of the entry. An entry keeps its position when the number of entries
+  /// changes, so the shares of two data sets match by entry.
   var marks: [Double] {
-    chartMarks(fractions: stacked + [filled] + separate)
+    [1, filled, 0] + stacked.indices.flatMap { [1, stacked[$0], separate[$0]] }
   }
 }
 

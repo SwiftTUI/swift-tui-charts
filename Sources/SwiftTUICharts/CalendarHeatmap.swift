@@ -77,13 +77,22 @@ public struct CalendarHeatmap<Label: View, Summary: View>: View {
   public var body: some View {
     let effectiveRange = range ?? inferDateRange(days) ?? calendarHeatmapFallbackRange()
     let bucket = bucketDays(days, range: effectiveRange, calendar: calendar, weekStart: weekStart)
-    // The mark geometry: whether each cell of the grid has data, and its intensity.
+    // The mark geometry: whether each cell of the grid has data, and its intensity, for each
+    // week column. The geometry holds a week under the day number of its first day, so a day
+    // matches itself when the range changes.
     let marks = calendarHeatmapMarks(grid: bucket.grid)
+    let firstDay = calendarHeatmapFirstColumnDay(
+      range: effectiveRange, calendar: calendar, weekStart: weekStart)
+    let geometry = ChartKeyedMarkVector(
+      Dictionary(
+        uniqueKeysWithValues: marks.indices.map {
+          (firstDay + 7 * $0, ChartMarkVector(marks[$0]))
+        }))
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks),
+        geometry: geometry,
         data: calendarHeatmapData(
           bucket: bucket, range: effectiveRange, calendar: calendar, weekStart: weekStart),
         title: "CalendarHeatmap data"
@@ -91,7 +100,11 @@ public struct CalendarHeatmap<Label: View, Summary: View>: View {
         VStack(alignment: .leading, spacing: 0) {
           calendarHeatmapBody(
             bucket: bucket,
-            marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks,
+            marks: marks.indices.map { column in
+              chartDrawnMarks(
+                sample?[firstDay + 7 * column], authored: marks[column], coordinates: 1)
+                ?? marks[column]
+            },
             cellWidth: cellWidth,
             tone: tone,
             showsMonthHeader: showsMonthHeader,

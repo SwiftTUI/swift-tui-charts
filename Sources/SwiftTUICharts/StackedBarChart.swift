@@ -53,12 +53,13 @@ public struct StackedBarChart<Label: View, Summary: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks),
+        geometry: ChartMarkVector(marks),
         data: barChartData(entries) + [.init("Displayed total", value: effectiveTotal)],
         title: "StackedBarChart data"
       ) { sample in
-        // At rest the tracks draw from the authored entries.
-        let sampled = chartDrawnMarks(sample, authored: marks, coordinates: 1)
+        // At rest the tracks draw from the authored entries. The segments share their track,
+        // so the segment of a new entry grows from nothing while the others make room.
+        let sampled = chartDrawnMarks(sample, authored: marks, coordinates: 2, entering: .fromZero)
           .map(StackedBarChartShares.init(marks:))
 
         VStack(alignment: .leading, spacing: 0) {

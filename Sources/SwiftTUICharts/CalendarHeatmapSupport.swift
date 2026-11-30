@@ -166,18 +166,20 @@ private func weekdayLabels(weekStart: CalendarHeatmapWeekStart) -> [String] {
 
 // MARK: - Mark geometry
 
-/// The mark geometry of a calendar heatmap: two numbers for each cell of the grid, row by row.
+/// The mark geometry of a calendar heatmap: for each week column of the grid, two numbers
+/// for each of its seven days, in row order.
 ///
 /// The first is 1 for a day with data and 0 for a cell without data. The second is the
 /// intensity of the day, from 0 through 1. A day whose value is 0 has the intensity 0, and
 /// only such a day does.
 func calendarHeatmapMarks(
   grid: [[Double?]]
-) -> [Double] {
+) -> [[Double]] {
   let maximumValue = max(1, grid.flatMap { $0 }.compactMap { $0 }.map(abs).max() ?? 1)
-  return grid.flatMap { row in
-    row.flatMap { cell -> [Double] in
-      guard let cell else { return [0, 0] }
+  let columnCount = grid.first?.count ?? 0
+  return (0..<columnCount).map { column in
+    grid.flatMap { row -> [Double] in
+      guard let cell = row[column] else { return [0, 0] }
       if cell == 0 { return [1, 0] }
       let fraction = min(max(abs(cell) / maximumValue, 0), 1)
       // A value that is not a number draws at the full intensity.
@@ -187,15 +189,32 @@ func calendarHeatmapMarks(
   }
 }
 
+/// The identity of the first week column of a heatmap: the whole days from the reference
+/// date to the first day of that column, in `calendar`. The column after it is 7 days later.
+///
+/// A week keeps this number when the range of the heatmap changes, so the mark geometry of two
+/// ranges matches by date and not by the position of a cell in the grid.
+func calendarHeatmapFirstColumnDay(
+  range: ClosedRange<Date>,
+  calendar: Calendar,
+  weekStart: CalendarHeatmapWeekStart
+) -> Int {
+  let first = startOfWeek(
+    startOfDay(range.lowerBound, in: calendar), weekStart: weekStart, calendar: calendar)
+  let reference = startOfDay(Date(timeIntervalSinceReferenceDate: 0), in: calendar)
+  return calendar.dateComponents([.day], from: reference, to: first).day ?? 0
+}
+
 // MARK: - View body helpers
 
 /// Draws the grid with its month header, day labels and scale legend. `marks` holds the
-/// geometry of the cells of `bucket.grid`, in the layout of `calendarHeatmapMarks(grid:)`.
+/// geometry of the week columns of `bucket.grid`, in the layout of
+/// `calendarHeatmapMarks(grid:)`.
 @MainActor
 @ViewBuilder
 func calendarHeatmapBody(
   bucket: CalendarHeatmapBucket,
-  marks: [Double],
+  marks: [[Double]],
   cellWidth: Int,
   tone: BannerTone,
   showsMonthHeader: Bool,
@@ -207,8 +226,6 @@ func calendarHeatmapBody(
     tone == .automatic
     ? AnyShapeStyle(.tint)
     : metricAccentStyle(for: tone)
-  let columnCount = bucket.grid.first?.count ?? 0
-
   VStack(alignment: .leading, spacing: 0) {
     if showsMonthHeader {
       calendarHeatmapMonthHeaderRow(
@@ -225,11 +242,11 @@ func calendarHeatmapBody(
             .frame(width: dayLabelColumnWidth, height: 1, alignment: .trailing)
         }
         ForEach(bucket.grid[row].indices, id: \.self) { column in
-          let mark = 2 * (row * columnCount + column)
+          let week = marks[column]
           Text(
             String(
               repeating: calendarHeatmapGlyph(
-                isPresent: marks[mark] == 1, intensity: marks[mark + 1]),
+                isPresent: week[2 * row] == 1, intensity: week[2 * row + 1]),
               count: effectiveWidth)
           )
           .foregroundStyle(accentStyle)

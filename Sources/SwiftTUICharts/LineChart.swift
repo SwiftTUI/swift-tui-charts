@@ -66,19 +66,24 @@ public struct LineChart<Label: View, Summary: View>: View {
     let effectiveWidth = max(20, width ?? 60)  // assume an 80-col terminal minus padding
     let domain = plotDomain(series: series)
     // The mark geometry: whether each point of each series is present, and its position in
-    // the plot.
+    // the plot. The geometry holds a series under its label.
     let marks = series.map { lineChartMarks(points: $0.points, domain: domain) }
+    let keys = lineChartSeriesKeys(series)
+    let geometry = ChartKeyedMarkVector(
+      Dictionary(
+        uniqueKeysWithValues: series.indices.map { (keys[$0], ChartMarkVector(marks[$0])) }))
     let usesSmallMultiples = chartUsesColorCues(colorPreferences) && series.count > 1
 
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks.map { AnimatableArray($0) }),
+        geometry: geometry,
         data: lineChartData(series, xAxis: xAxis, baseline: baseline),
         title: "LineChart data"
       ) { sample in
         // At rest the plot draws the authored points in their own domain.
-        let sampledSeries = lineChartSampledSeries(series, authored: marks, sample: sample)
+        let sampledSeries = lineChartSampledSeries(
+          series, authored: marks, keys: keys, sample: sample)
 
         VStack(alignment: .leading, spacing: 0) {
           if usesSmallMultiples {

@@ -62,27 +62,56 @@ func lineChartUnitPoints(
   }
 }
 
+/// The identity of a series in mark geometry: its label, and its place among the series
+/// with that label.
+struct LineChartSeriesKey: Hashable, Sendable {
+  var label: String
+  var occurrence: Int
+}
+
+/// The key of each series, in series order. A series keeps its key when other series are
+/// added, removed or reordered, so the mark geometry of two data sets matches by label.
+func lineChartSeriesKeys(
+  _ series: [LineChartSeries]
+) -> [LineChartSeriesKey] {
+  var occurrences: [String: Int] = [:]
+  return series.map { series in
+    let occurrence = occurrences[series.label, default: 0]
+    occurrences[series.label] = occurrence + 1
+    return LineChartSeriesKey(label: series.label, occurrence: occurrence)
+  }
+}
+
 /// The series of a line chart with their points at sampled plot positions, or `nil` when the
 /// plot draws the authored points.
 ///
-/// `authored` holds the mark geometry of each series, in the layout of `lineChartMarks`. A
-/// sample with another number of series belongs to other data, so the plot ignores it. A
-/// series whose number of points changed draws its authored points, and the other series
-/// keep their samples.
+/// `authored` holds the mark geometry of each series, in the layout of `lineChartMarks`, and
+/// `keys` holds the key of each series.
+///
+/// - A series whose label the old data had draws from its sample. Its points match by
+///   position. A new point starts on the last point that stays and moves apart from it. A
+///   point that the new data no longer has folds into the last point that stays. The line
+///   therefore extends from its end and shrinks to its end, and its points keep their order.
+/// - A series with a new label has no sample, and draws its authored points at once.
+/// - A series that the new data no longer has is not drawn.
 func lineChartSampledSeries(
   _ series: [LineChartSeries],
   authored: [[Double]],
-  sample: AnimatableArray<AnimatableArray<Double>>?
+  keys: [LineChartSeriesKey],
+  sample: ChartKeyedMarkVector<LineChartSeriesKey>?
 ) -> [LineChartSeries]? {
-  guard let samples = sample?.elements, samples.count == series.count else {
+  guard let sample else {
     return nil
   }
   var isSampled = false
   let sampled = series.indices.map { index in
-    let marks = chartDrawnMarks(samples[index], authored: authored[index], coordinates: 2)
-    isSampled = isSampled || marks != nil
+    let seriesSample = sample[keys[index]]
+    let marks = chartDrawnMarks(
+      seriesSample, authored: authored[index], coordinates: 2, entering: .fromStayingMark)
+    let exiting = chartExitingMarks(seriesSample, authored: authored[index], coordinates: 2)
+    isSampled = isSampled || marks != nil || !exiting.isEmpty
     var plotted = series[index]
-    plotted.points = lineChartUnitPoints(marks: marks ?? authored[index])
+    plotted.points = lineChartUnitPoints(marks: (marks ?? authored[index]) + exiting)
     return plotted
   }
   return isSampled ? sampled : nil

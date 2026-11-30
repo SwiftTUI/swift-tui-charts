@@ -44,17 +44,18 @@ public struct Sparkline<Label: View, Summary: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: trailing, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks),
+        geometry: ChartMarkVector(marks),
         data: values.enumerated().map { index, value in
           ChartDataRecord("Sample \(index + 1)", value: value, id: String(index))
         },
         title: "Sparkline data"
       ) { sample in
-        Text(
-          sparklineGlyphString(
-            marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks)
-        )
-        .foregroundStyle(metricAccentStyle(for: tone))
+        // The samples are a series: a new sample starts on the last sample that stays.
+        let drawn = chartDrawnMarks(
+          sample, authored: marks, coordinates: 1, entering: .fromStayingMark)
+
+        Text(sparklineGlyphString(marks: drawn ?? marks))
+          .foregroundStyle(metricAccentStyle(for: tone))
       }
     }
 

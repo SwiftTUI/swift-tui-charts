@@ -49,7 +49,7 @@ public struct ColumnChart<Label: View, Summary: View>: View {
     VStack(alignment: .leading, spacing: 0) {
       chartHeader(label: label, summary: summary, accessibilitySummary: accessibilitySummary)
       ChartMarks(
-        geometry: AnimatableArray(marks), data: barChartData(entries), title: "ColumnChart data"
+        geometry: ChartMarkVector(marks), data: barChartData(entries), title: "ColumnChart data"
       ) { sample in
         VStack(alignment: .leading, spacing: 0) {
           columnChartBody(

@@ -75,15 +75,32 @@ axis labels change at once and the marks travel to their new places.
 
 ## When The Number Of Marks Changes
 
-A chart animates between two data sets with the same number of marks. When
-the number of entries, samples, segments, days or series changes, the chart
-draws the new data at once. A ``LineChart`` does this for each series: a
-series that gets or loses a point draws at once, and the other series
-animate.
+A chart also animates between two data sets with different numbers of marks.
+The marks that both data sets have move as before. They match by position:
+the first bar with the first bar, the tenth sample with the tenth sample.
+The other marks come and go in the way that fits the chart:
+
+- ``BarChart``, ``ColumnChart``, ``HeatStrip`` and ``ComparisonChart``: a new
+  entry draws at its value while its row, column or cell fades in. An entry
+  that is gone fades out.
+- ``StackedBarChart``: a new segment grows from nothing, and the other
+  segments make room for it.
+- ``Sparkline`` and ``LineChart``: a series grows from its end. New samples
+  and points start on the last one that stays, and move to their places. The
+  points of a line that are gone fold into the last point that stays.
+
+Two charts match their parts by what they are, and not by position:
+
+- ``LineChart`` matches its series by label. A series keeps its line when you
+  add, remove or reorder other series. A series with a new label draws at
+  once.
+- ``CalendarHeatmap`` matches its days by date. When the range moves, each
+  day keeps its intensity in its new cell, and only a day whose value changed
+  steps to the new one.
 
 A mark that the data omits is a gap: a sample or a point that is not finite,
-or a day without data. A mark animates when it is present before and after
-the change. A mark that appears or disappears draws at once.
+or a day without data. A gap that gets a value enters as a new mark does. A
+mark that becomes a gap is not drawn.
 
 ## Springs, Reduce Motion, And Charts That Hold Still
 
