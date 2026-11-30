@@ -2,7 +2,7 @@
 
 ![Swift 6.4](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%2015%2B%20%C2%B7%20Linux%20%C2%B7%20WASI-1E90FF)
-![Status](https://img.shields.io/badge/status-0.22.0%20pre--release-DAA520)
+![Status](https://img.shields.io/badge/status-0.23.0%20pre--release-DAA520)
 ![License](https://img.shields.io/badge/license-MIT-3DA639)
 
 Charts for SwiftTUI apps, drawn in terminal cells: meters, gauges, bars, columns, lines, sparklines, heatmaps and timelines. Each chart is an ordinary SwiftTUI `View` that takes plain Swift values.
@@ -20,7 +20,7 @@ Add the `SwiftTUICharts` product to your SwiftTUI target.
 ```swift
 dependencies: [
   .package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.26.0")),
-  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", .upToNextMajor(from: "0.22.0")),
+  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", .upToNextMajor(from: "0.23.0")),
 ],
 targets: [
   .executableTarget(
