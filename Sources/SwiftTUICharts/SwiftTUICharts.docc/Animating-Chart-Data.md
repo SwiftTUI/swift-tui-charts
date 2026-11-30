@@ -116,9 +116,9 @@ Sparkline("Traffic", values: samples)
   .transaction { $0.disablesAnimations = true }
 ```
 
-A chart evaluates its marks and its accessibility data on every frame of an
-animation. Disable animations for a chart with a very large data set if the
-frames take too long.
+A chart evaluates its marks on every frame of an animation. Disable
+animations for a chart with a very large data set if the frames take too
+long.
 
 ## Limits
 

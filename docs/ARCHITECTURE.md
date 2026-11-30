@@ -151,9 +151,10 @@ styles that tones resolve to, so a tone change draws at once.
 
 ### Authored data and mark geometry
 
-`ChartMarks` is the only view in the package that conforms to `Animatable`.
-It is internal, so the public API has no animation declarations. Each chart
-with marks draws them through it.
+Each chart with marks draws them through `ChartMarks`, which puts them in a
+`ChartAnimatedMarks`. That view is the only one in the package that conforms
+to `Animatable`. Both are internal, so the public API has no animation
+declarations.
 
 - The chart holds the **authored data**: the values, entries or series that
   its author passed. The framework never writes to a chart. The title, the
@@ -161,11 +162,11 @@ with marks draws them through it.
   come from the authored data. They show the new data from the first frame
   of an animation, and the accessibility data never reports a value between
   two data sets.
-- `ChartMarks` holds the **mark geometry**: where the marks are, in plot units
+- `ChartAnimatedMarks` holds the **mark geometry**: where the marks are, in plot units
   from 0 through 1. The chart computes the geometry from the authored data
   against the authored scale.
 
-The getter of `ChartMarks.animatableData` returns the geometry of the
+The getter of `ChartAnimatedMarks.animatableData` returns the geometry of the
 authored data. The setter stores the geometry of one frame apart from it, as
 the **sample**, and is the only writer of the sample. The marks draw from the
 sample when there is one. This is sound because of how the framework uses
@@ -181,10 +182,15 @@ the property:
   sample differs from the target. At rest there is no sample, and a chart
   draws exactly what it drew before it could animate.
 
-The header of a chart is outside `ChartMarks`. The label and the summary are
-the author's own views, and the framework does not evaluate them again while
-the marks move. The accessibility data is inside `ChartMarks`: see
-[Limits](#limits).
+The framework evaluates only `ChartAnimatedMarks` on each frame of an
+animation. The header of a chart is outside it: the label and the summary
+are the author's own views. The accessibility data is outside it too.
+`ChartMarks` hides the marks from assistive technology and gives the
+`ChartDataView` of the chart to an empty view that covers the marks, as its
+accessibility representation. The review has the place and the size of the
+marks, as it has when it is the representation of the marks themselves, and
+the accessibility tree has one more unnamed group around it. See
+[Limits](#limits) for the two reasons.
 
 ### The scale follows the authored data
 
@@ -290,19 +296,23 @@ finite: it holds the fraction that the chart draws for the value, or a gap.
 
 ### Limits
 
-- The body of `ChartMarks` runs on every frame of an animation: the marks
-  and the `ChartDataView` of the chart. To hold a chart still, apply
-  `.transaction { $0.disablesAnimations = true }` to it.
+- The marks of a chart are evaluated on every frame of an animation. To hold
+  a chart still, apply `.transaction { $0.disablesAnimations = true }` to it.
+- The framework resolves the content of an accessibility representation again
+  whenever the view that has the modifier is evaluated. In a release build of
+  `swift-tui` 0.26.0, the controls of a `ChartDataView` cost about 6.5 ms for
+  each such evaluation, against 0.5 ms for the track of a meter. This is the
+  first reason why the review is not the representation of the marks.
 - The framework does not animate an `Animatable` view in the rows of a lazy
   stack. A chart in such a row draws each change at once.
 - In `swift-tui` 0.26.0, a view that the framework evaluates again on its own
   inside the content of `accessibilityRepresentation(representation:)` or
   `accessibilityChildren(children:)` makes the framework paint the
-  representation. This is why `ChartMarks` contains the accessibility data of
-  its chart, and why no view inside it conforms to `Animatable`. It also
-  affects a chart that an author puts inside such content of their own: while
-  that chart animates, the framework paints the author's representation.
-  Disable the animations of a chart in that position.
+  representation. The animated marks are such a view. This is the second
+  reason why the review is not the representation of the marks. The fault
+  also affects a chart that an author puts inside such content of their own:
+  while that chart animates, the framework paints the author's
+  representation. Disable the animations of a chart in that position.
 
 ## Tests
 

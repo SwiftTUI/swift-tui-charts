@@ -3,11 +3,11 @@ import SwiftTUIViews
 // Animating chart data.
 //
 // A chart draws its marks as glyphs that a `body` computes, so the framework
-// has no value of its own to interpolate when the data changes. `ChartMarks`
-// is the one view in this package that conforms to `Animatable`. Every chart
-// with marks draws them through it. While an animation runs, the framework
-// evaluates the body of `ChartMarks` again on every frame with interpolated
-// `animatableData`.
+// has no value of its own to interpolate when the data changes. Every chart
+// with marks draws them through `ChartMarks`, which puts them in a
+// `ChartAnimatedMarks`: the one view in this package that conforms to
+// `Animatable`. While an animation runs, the framework evaluates the body of
+// that view again on every frame with interpolated `animatableData`.
 //
 // The chart and its marks have separate jobs:
 //
@@ -18,7 +18,7 @@ import SwiftTUIViews
 //   first frame of an animation. The header of a chart is outside
 //   `ChartMarks`. Its label and summary are the author's own views, and the
 //   framework does not evaluate them again while the marks move.
-// - `ChartMarks` holds the *mark geometry*: where the marks are, in plot
+// - `ChartAnimatedMarks` holds the *mark geometry*: where the marks are, in plot
 //   units from 0 through 1. The filled fraction of a track, the height of a
 //   column and the position of a point in the plot are mark geometry. The
 //   chart computes it from the authored data against the authored scale.
@@ -71,21 +71,31 @@ import SwiftTUIViews
 // whatever its length, and the arithmetic of the vector gives a spring the
 // velocity that it carries over.
 //
-// The accessibility data is inside `ChartMarks`, with the marks it stands
-// for. In swift-tui 0.26.0, a view that the framework evaluates again on its
-// own inside the content of `accessibilityRepresentation(representation:)`
-// makes the framework paint the representation. A view that contains the
-// modifier does not. `ChartMarks` therefore contains the modifier, and no
-// view inside it conforms to `Animatable`.
+// The accessibility data of a chart is a `ChartDataView`: a review with a
+// stepper, buttons and a search field. It stands for the marks, but it is
+// not their `accessibilityRepresentation(representation:)`. `ChartMarks`
+// hides the marks from assistive technology and gives the review to an empty
+// view that covers them. There are two reasons:
+//
+// - The framework resolves the content of a representation again whenever
+//   the view that has the modifier is evaluated. The controls of the review
+//   cost several times what the marks of a meter cost, on every frame.
+// - In swift-tui 0.26.0, a view that the framework evaluates again on its own
+//   inside the content that has the modifier makes the framework paint the
+//   representation. The animated marks are such a view.
 
 /// The marks of a chart and the accessibility data that stands for them.
 ///
 /// `geometry` is the mark geometry of the authored data. The framework interpolates it when
 /// the data changes inside an animation. `marks` draws the marks. It gets the geometry of the
 /// frame being drawn, or `nil` at rest, when the chart draws its authored geometry.
-struct ChartMarks<Geometry: VectorArithmetic, Marks: View>: View, Animatable {
+///
+/// The marks are hidden from assistive technology, and the review of the source data stands
+/// for them. The review is beside the marks and not around them: it is the representation of
+/// an empty view that covers the marks. The framework therefore evaluates the marks alone on
+/// each frame of an animation, and not the controls of the review.
+struct ChartMarks<Geometry: VectorArithmetic, Marks: View>: View {
   private let geometry: Geometry
-  private var sample: Geometry?
   private let records: [ChartDataRecord]
   private let title: String
   private let marks: @MainActor (Geometry?) -> Marks
@@ -102,6 +112,35 @@ struct ChartMarks<Geometry: VectorArithmetic, Marks: View>: View, Animatable {
     self.marks = marks
   }
 
+  var body: some View {
+    ChartAnimatedMarks(geometry: geometry, marks: marks)
+      .accessibilityHidden(true)
+      .overlay(alignment: .topLeading) {
+        // The empty view has the size of the marks, so the review is laid out in the space
+        // that the marks have.
+        Text("")
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          .accessibilityRepresentation {
+            ChartDataView(records, title: title)
+          }
+      }
+  }
+}
+
+/// The marks of a chart: the one view in this package that conforms to `Animatable`.
+struct ChartAnimatedMarks<Geometry: VectorArithmetic, Marks: View>: View, Animatable {
+  private let geometry: Geometry
+  private var sample: Geometry?
+  private let marks: @MainActor (Geometry?) -> Marks
+
+  init(
+    geometry: Geometry,
+    marks: @escaping @MainActor (_ sample: Geometry?) -> Marks
+  ) {
+    self.geometry = geometry
+    self.marks = marks
+  }
+
   /// The getter returns the geometry of the authored data. The setter records the geometry of
   /// one frame and leaves the authored geometry unchanged.
   nonisolated var animatableData: Geometry {
@@ -110,9 +149,7 @@ struct ChartMarks<Geometry: VectorArithmetic, Marks: View>: View, Animatable {
   }
 
   var body: some View {
-    marks(sample).accessibilityRepresentation {
-      ChartDataView(records, title: title)
-    }
+    marks(sample)
   }
 }
 

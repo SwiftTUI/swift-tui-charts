@@ -12,9 +12,9 @@ import Testing
 struct ChartMarkGeometryTests {
   // MARK: - ChartMarks
 
-  @Test("ChartMarks returns the authored geometry and keeps a sample apart from it")
-  func chartMarksKeepsAuthoredGeometry() {
-    var marks = ChartMarks(geometry: 0.25, data: [], title: "Data") { sample in
+  @Test("The animated marks return the authored geometry and keep a sample apart from it")
+  func animatedMarksKeepAuthoredGeometry() {
+    var marks = ChartAnimatedMarks(geometry: 0.25) { sample in
       Text(sample.map { "sample \($0)" } ?? "at rest")
     }
     #expect(marks.animatableData == 0.25)
@@ -38,6 +38,25 @@ struct ChartMarkGeometryTests {
     for sample in [Double.nan, .infinity, -.infinity] {
       #expect(chartDrawnFraction(sample, authored: 0.4) == 0.4)
     }
+  }
+
+  @Test("The review of a chart has the place and the size of its marks, which are hidden")
+  func reviewStandsForTheMarks() throws {
+    let snapshot = ContractTestRenderer().render(
+      Meter("Load", value: 80, total: 100, barWidth: 12),
+      context: .init(identity: testIdentity("ChartMarkGeometry")),
+      proposal: .init(width: 40, height: 4))
+    #expect(snapshot.rasterSurface.lines[1] == "██████████──")
+
+    let nodes = snapshot.semanticSnapshot.accessibilityNodes
+    // The track is on the second row and 12 cells wide. The review starts there.
+    let review = try #require(nodes.first { $0.label == "Meter data" })
+    #expect(review.rect.origin == CellPoint(x: 0, y: 1) && review.rect.size.width == 12)
+    let position = try #require(nodes.first { $0.label == "Data position" })
+    #expect(position.rect.size.width == 12)
+    // The glyphs of the track are not in the accessibility tree.
+    #expect(!nodes.contains { $0.label?.contains("█") == true })
+    #expect(snapshot.semanticSnapshot.focusRegions.isEmpty)
   }
 
   // MARK: - The vector that the framework interpolates
