@@ -466,6 +466,48 @@ struct GalleryTests {
   }
 
   @Test(
+    "The animation of the app presents frames between two readings and ends on the next one",
+    arguments: [GalleryChart.meter, .barChart])
+  func animatedFrames(_ chart: GalleryChart) throws {
+    // The meters have the same marks in every reading. The bar chart has five bars in its
+    // first reading and six in its second.
+    let still = try gallery(chart)
+    defer { still.shutdown() }
+    let first = still.frame
+    try nextReading(still)
+    let second = still.frame
+
+    let terminal = try RunLoopTestHarness(size: Self.standard) {
+      GalleryScreen(initial: chart)
+    }
+    defer { terminal.shutdown() }
+    #expect(terminal.frame == first)
+    try terminal.press(KeyPress(.space))
+    var frames = [terminal.frame]
+    for _ in 0..<600 where try terminal.advanceToNextWake() {
+      frames.append(terminal.frame)
+    }
+    #expect(terminal.nextWake == nil)
+
+    // The frames in flight show neither reading, and the marks move from one frame to the
+    // next: the frames differ from each other and not only from the two readings.
+    let between = frames.filter { $0 != first && $0 != second }
+    var distinct: [RasterSurface] = []
+    for frame in between where !distinct.contains(frame) {
+      distinct.append(frame)
+    }
+    #expect(distinct.count >= 5)
+    // A fade of a new row changes colors and not glyphs. The filled cells of the bars change
+    // from frame to frame, so the bars themselves are in flight.
+    let filled = frames.map { frame in frame.lines.joined().count { $0 == "█" } }
+    #expect(distinctCount(filled) > 3)
+    // The name of the reading and the values of the chart are the new ones on every frame.
+    #expect(
+      frames.allSatisfy { frame in frame.lines.contains { $0.contains("21 Jun 13:00  2/3") } })
+    #expect(frames.last == second)
+  }
+
+  @Test(
     "A click on the stage moves the chart to the next reading, and a click on a name selects it")
   func pointer() throws {
     let terminal = try gallery(.barChart)
