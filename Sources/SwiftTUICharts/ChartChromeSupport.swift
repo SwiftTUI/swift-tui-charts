@@ -101,7 +101,7 @@ private func toneAccentStyle(
   case .warning:
     return AnyShapeStyle(.warning)
   case .critical:
-    return AnyShapeStyle(.warning)
+    return AnyShapeStyle(.danger)
   case .info:
     return AnyShapeStyle(.info)
   default:
