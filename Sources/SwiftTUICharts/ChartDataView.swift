@@ -52,7 +52,7 @@ extension View {
 /// Built-in charts use this view as semantic children without adding visual rows.
 /// Applications can also display it directly, or use it in an accessibility
 /// representation for a custom graphic. Review never changes application data.
-public struct ChartDataView: View {
+public struct ChartDataView: View, Equatable {
   private let records: [ChartDataRecord]
   private let identities: [String]
   private let positions: [String: Int]
@@ -85,6 +85,12 @@ public struct ChartDataView: View {
     }
     self.identities = identities
     self.positions = positions
+  }
+
+  /// Compares the authored records and title. The runtime tracks changes to
+  /// the inherited unit and the review's mounted state independently.
+  nonisolated public static func == (lhs: Self, rhs: Self) -> Bool {
+    lhs.records == rhs.records && lhs.title == rhs.title
   }
 
   private var currentIndex: Int? {

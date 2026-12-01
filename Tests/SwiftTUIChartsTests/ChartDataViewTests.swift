@@ -6,6 +6,32 @@ import Testing
 @MainActor
 @Suite
 struct ChartDataViewTests {
+  @Test("review equality tracks the records and title")
+  func reviewInputs() {
+    let records = [ChartDataRecord("First", value: 1)]
+    let review = ChartDataView(records, title: "Review")
+    #expect(review == ChartDataView(records, title: "Review"))
+    #expect(review != ChartDataView(records, title: "Other"))
+    #expect(review != ChartDataView([.init("First", value: 2)], title: "Review"))
+  }
+
+  @Test("a mounted review observes new units, replacement records and position changes")
+  func reviewUpdates() throws {
+    let host = try RunLoopTestHarness(size: .init(width: 80, height: 15)) {
+      UpdatingReview()
+    }
+    defer { host.shutdown() }
+    func current(_ text: String) -> Bool { host.lines.contains { $0.contains("Current: " + text) } }
+    #expect(current("First, Value 1.0, ms"))
+    try host.press(KeyPress(.character("u")))
+    #expect(current("First, Value 1.0, s"))
+    try host.press(KeyPress(.character("r")))
+    #expect(current("New, Value 3.0, s"))
+    try host.press(KeyPress(.tab))
+    try host.press(KeyPress(.arrowRight))
+    #expect(current("Second, Value 2.0, s"))
+  }
+
   @Test(
     "semantic data has bounded output at one-row chart heights", arguments: [3, 1_000, 100_000])
   func boundedRepresentation(count: Int) throws {
@@ -50,5 +76,26 @@ struct ChartDataViewTests {
       exact.semanticSnapshot.accessibilityNodes.contains {
         $0.label == "Current: Monday, Series Traffic, Value 1.23456789, requests, Measured"
       })
+  }
+}
+
+private struct UpdatingReview: View {
+  @State private var unit = "ms"
+  @State private var first = ChartDataRecord("First", value: 1)
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text("Update").focusable()
+        .onKeyPress(.character("u")) { _ in
+          unit = "s"
+          return .handled
+        }
+        .onKeyPress(.character("r")) { _ in
+          first = ChartDataRecord("New", value: 3)
+          return .handled
+        }
+      ChartDataView([first, .init("Second", value: 2)], title: "Review")
+        .chartDataUnit(unit)
+    }
   }
 }

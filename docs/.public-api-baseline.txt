@@ -54,6 +54,7 @@ SwiftTUICharts.ChartDataRecord.series
 SwiftTUICharts.ChartDataRecord.unit
 SwiftTUICharts.ChartDataRecord.value
 SwiftTUICharts.ChartDataView
+SwiftTUICharts.ChartDataView.==(_:_:)
 SwiftTUICharts.ChartDataView.body
 SwiftTUICharts.ChartDataView.init(_:title:)
 SwiftTUICharts.ColumnChart
