@@ -41,7 +41,7 @@ struct ChartNumericBoundaryTests {
       domain: .init(x: 0...2, y: 0...2), plotWidth: 5, plotHeight: 3
     )
     #expect(grid[0][4]?.glyph == "─")
-    #expect(grid[0][0]?.glyph == "│")
+    #expect(grid[0][0]?.glyph == "╭")
     #expect(grid[2][0]?.glyph == "│")
   }
 

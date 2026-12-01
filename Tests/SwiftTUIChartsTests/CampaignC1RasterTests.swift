@@ -54,12 +54,14 @@ struct CampaignC1RasterTests {
         points: [.init(x: 4, y: -2), .init(x: 0, y: 2)],
         domain: domain, plotWidth: 5, plotHeight: 5)
       #expect((1...4).allSatisfy { grid[4][$0]?.glyph == "─" })
-      #expect((0...4).allSatisfy { grid[$0][0]?.glyph == "│" })
+      #expect(grid[0][0]?.glyph == "╭" && grid[4][0]?.glyph == "╰")
+      #expect((1...3).allSatisfy { grid[$0][0]?.glyph == "│" })
     case 50:
       let grid = rasterizeStep(
         points: [.init(x: 2, y: -2), .init(x: 2, y: 2)],
         domain: domain, plotWidth: 5, plotHeight: 5)
-      #expect((0...4).allSatisfy { grid[$0][2]?.glyph == "│" })
+      #expect(grid[0][2]?.glyph == "╭")
+      #expect((1...4).allSatisfy { grid[$0][2]?.glyph == "│" })
       #expect(grid.allSatisfy { $0[0] == nil && $0[1] == nil })
     case 51:
       let grid = rasterizeStep(

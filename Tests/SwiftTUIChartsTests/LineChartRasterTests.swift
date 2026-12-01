@@ -351,21 +351,32 @@ struct LineChartAreaRasterTests {
 
 @Suite("LineChart step rasterization")
 struct LineChartStepRasterTests {
-  @Test("rasterizeStep holds Y constant across each segment then jumps")
-  func stepHoldsThenJumps() {
-    let grid = rasterizeStep(
-      points: [.init(x: 0, y: 0), .init(x: 3, y: 3)],
-      domain: LineChartDomain(x: 0...3, y: 0...3),
-      plotWidth: 4, plotHeight: 4
-    )
-    // Row 3 (y=0 inverted) should be filled for cols 0..2; col 3 holds
-    // the jump up to row 0.
-    #expect(grid[3][0] != nil)
-    #expect(grid[3][1] != nil)
-    #expect(grid[3][2] != nil)
-    // The jump column contains a vertical segment plus the new sample.
-    let jumpColumnHasFill = (0..<4).contains { grid[$0][3] != nil }
-    #expect(jumpColumnHasFill)
+  @Test("rising and falling steps join the levels in the destination column")
+  func joinedSteps() {
+    #expect(
+      fiveCellStep([
+        .init(x: 0, y: 0), .init(x: 1, y: 0), .init(x: 2, y: 2), .init(x: 4, y: -1),
+      ]) == [
+        "··╭─╮",
+        "··│·│",
+        "──╯·│",
+        "····╰",
+        "·····",
+      ])
+  }
+
+  @Test("a step returning through its own riser connects both levels")
+  func retracedRiser() {
+    #expect(
+      fiveCellStep([
+        .init(x: 4, y: 2), .init(x: 1, y: -2), .init(x: 1, y: 0),
+      ]) == [
+        "·╭───",
+        "·│···",
+        "·├───",
+        "·│···",
+        "·│···",
+      ])
   }
 }
 
@@ -446,25 +457,25 @@ struct LineChartCoincidentSampleTests {
     arguments: [
       CoincidentRasterCase(
         "w3ca11 duplicated first sample before a level step", [(0, 0), (0, 0), (4, 0)],
-        reduced: [(0, 0), (4, 0)], ["·····", "·····", "────│", "·····", "·····"]),
+        reduced: [(0, 0), (4, 0)], ["·····", "·····", "─────", "·····", "·····"]),
       CoincidentRasterCase(
         "w3ca12 one repeated sample", [(2, 0), (2, 0)],
         reduced: [(2, 0)], ["·····", "·····", "··───", "·····", "·····"]),
       CoincidentRasterCase(
         "w3ca13 same-cell first sample after a gap", [(0, .nan), (1, 0), (1.2, 0.1), (3, 0)],
-        reduced: [(0, .nan), (1, 0), (3, 0)], ["·····", "·····", "·──│─", "·····", "·····"]),
+        reduced: [(0, .nan), (1, 0), (3, 0)], ["·····", "·····", "·────", "·····", "·····"]),
       CoincidentRasterCase(
         "w3ca14 duplicated first sample before a rise", [(0, -2), (0, -2), (2, 2)],
-        reduced: [(0, -2), (2, 2)], ["··│──", "··│··", "··│··", "··│··", "──│··"]),
+        reduced: [(0, -2), (2, 2)], ["··╭──", "··│··", "··│··", "··│··", "──╯··"]),
       CoincidentRasterCase(
         "w3ca15 duplicate before an equal-column successor", [(0, 2), (2, 0), (2, 0), (2, -2)],
-        reduced: [(0, 2), (2, 0), (2, -2)], ["──│··", "··│··", "··│··", "··│··", "··│──"]),
+        reduced: [(0, 2), (2, 0), (2, -2)], ["──╮··", "··│··", "··│··", "··│··", "··╰──"]),
       CoincidentRasterCase(
         "w3ca16 duplicated final sample", [(0, 2), (2, 0), (2, 0)],
-        reduced: [(0, 2), (2, 0)], ["──│··", "··│··", "··│──", "·····", "·····"]),
+        reduced: [(0, 2), (2, 0)], ["──╮··", "··│··", "··╰──", "·····", "·····"]),
       CoincidentRasterCase(
         "w3ca17 same-cell sample at a corner", [(0, 2), (2, 0), (2.2, 0.2), (4, 0)],
-        reduced: [(0, 2), (2, 0), (4, 0)], ["──│··", "··│··", "··│─│", "·····", "·····"]),
+        reduced: [(0, 2), (2, 0), (4, 0)], ["──╮··", "··│··", "··╰──", "·····", "·····"]),
     ])
   func stepDrawsCoincidentSamplesOnce(_ rasterCase: CoincidentRasterCase) {
     #expect(fiveCellStep(rasterCase.reduced) == rasterCase.rows)

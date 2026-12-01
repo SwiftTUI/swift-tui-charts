@@ -132,7 +132,7 @@ enum Microgrid {
       1 + bump($0, at: 13, width: 5, height: 5) - bump($0, at: 19, width: 4, height: 5)
     },
     plan: steps([(0, 2), (7, 0), (10, -3), (16, 0), (18, 4), (22, 2), (24, 0)]),
-    actual: steps([(0, 2), (8, 0), (11, -2), (16, 0), (18, 3), (23, 2), (24, 0)]),
+    actual: steps([(0, 1), (6, -2), (9, -4), (17, -2), (19, 3), (21, 1), (23, -2)]),
     events: [
       .init("05:10  Night tariff ended", detail: "Battery held at 34 %", tone: .info),
       .init("05:48  Turbine 2 synchronised", detail: "2.5 kW to the harbour", tone: .success),

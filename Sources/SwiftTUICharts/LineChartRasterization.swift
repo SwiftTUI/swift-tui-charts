@@ -1,7 +1,6 @@
 /// One rasterized cell in a line chart plot grid.
 struct LineRasterCell: Equatable, Sendable {
-  /// Uses `•` for isolated points and `│`/`─`/`╭`/`╮`/`╰`/`╯` for connector segments.
-  /// `dataPointGlyph(...)` and `elbowGlyph(...)` select the glyph.
+  /// The point, connector or area fill to draw in this cell.
   var glyph: Character
 }
 
@@ -224,11 +223,38 @@ func rasterizeArea(
   return grid
 }
 
-/// Renders the `.step` style.
-/// It draws a horizontal segment from each sample to the next sample column.
-/// It does not include the next sample column in this segment.
-/// Then it draws a vertical segment to the new Y value in that column.
-/// Consecutive samples in one cell draw as one sample.
+/// The sides of a cell touched by a single step series. A series can revisit a cell
+/// when its X values reverse or several samples round to the same column.
+private struct StepArms: OptionSet {
+  let rawValue: UInt8
+
+  static let left = Self(rawValue: 1 << 0)
+  static let right = Self(rawValue: 1 << 1)
+  static let up = Self(rawValue: 1 << 2)
+  static let down = Self(rawValue: 1 << 3)
+
+  var cell: LineRasterCell? {
+    let glyph: Character
+    switch self {
+    case []: return nil
+    case .left, .right, [.left, .right]: glyph = "─"
+    case .up, .down, [.up, .down]: glyph = "│"
+    case [.left, .up]: glyph = "╯"
+    case [.left, .down]: glyph = "╮"
+    case [.right, .up]: glyph = "╰"
+    case [.right, .down]: glyph = "╭"
+    case [.left, .up, .down]: glyph = "┤"
+    case [.right, .up, .down]: glyph = "├"
+    case [.left, .right, .up]: glyph = "┴"
+    case [.left, .right, .down]: glyph = "┬"
+    default: glyph = "┼"
+    }
+    return LineRasterCell(glyph: glyph)
+  }
+}
+
+/// Holds each level until the next sample's column, then rises or falls in that column.
+/// Only the last sample of the series holds its level to the right edge of the plot.
 func rasterizeStep(
   points: [LineChartPoint],
   domain: LineChartDomain,
@@ -237,30 +263,28 @@ func rasterizeStep(
 ) -> [[LineRasterCell?]] {
   let width = max(1, plotWidth)
   let height = max(1, plotHeight)
-  var grid: [[LineRasterCell?]] = Array(
-    repeating: Array(repeating: nil, count: width),
-    count: height
-  )
-
-  guard !points.isEmpty else { return grid }
-
+  var strokes = Array(repeating: Array(repeating: StepArms(), count: width), count: height)
   let cells = plotCells(points: points, domain: domain, plotWidth: width, plotHeight: height)
 
-  for i in 0..<cells.count {
-    guard let here = cells[i] else { continue }
-    let next = i + 1 < cells.count ? cells[i + 1] : nil
-    let endCol = next?.col ?? (i + 1 == cells.count ? width : here.col + 1)
-    let columns = endCol >= here.col ? here.col..<endCol : (endCol + 1)..<(here.col + 1)
-    for col in columns where grid[here.row][col] == nil {
-      grid[here.row][col] = LineRasterCell(glyph: "─")
+  for (index, sample) in cells.enumerated() {
+    guard let here = sample else { continue }
+    let isLast = index == cells.count - 1
+    let next = isLast ? nil : cells[index + 1]
+    let endCol = next?.col ?? (isLast ? width - 1 : here.col)
+
+    for col in min(here.col, endCol)..<max(here.col, endCol) {
+      strokes[here.row][col].insert(.right)
+      strokes[here.row][col + 1].insert(.left)
     }
     if let next {
-      let rowStart = min(here.row, next.row)
-      let rowEnd = max(here.row, next.row)
-      for row in rowStart...rowEnd where grid[row][endCol] == nil {
-        grid[row][endCol] = LineRasterCell(glyph: "│")
+      for row in min(here.row, next.row)..<max(here.row, next.row) {
+        strokes[row][endCol].insert(.down)
+        strokes[row + 1][endCol].insert(.up)
       }
+    } else {
+      // Complete the last level to the edge of its cell, including before a gap.
+      strokes[here.row][endCol].insert(.right)
     }
   }
-  return grid
+  return strokes.map { $0.map(\.cell) }
 }

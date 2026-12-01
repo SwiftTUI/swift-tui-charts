@@ -351,6 +351,12 @@ extreme still sets it, so removing such a sample rescales the plot. Finite
 domain interpolation remains valid even when the difference
 between its endpoints would overflow `Double`.
 
+A step series holds its level to the next sample column. At a change of level,
+rounded corners (`╭`, `╮`, `╰`, `╯`) join the horizontal and vertical strokes
+in that column. A sample on the same level continues the horizontal stroke
+(`─`). The final level extends to the right edge of the plot. A gap ends the
+preceding level in its own sample cell.
+
 Progress-style charts treat nonfinite values or totals as zero contribution.
 Large finite metric labels use scientific notation when an integer conversion
 would overflow. Stacked widths normalize finite weights before summing them;
