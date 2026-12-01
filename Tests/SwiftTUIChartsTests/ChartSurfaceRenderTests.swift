@@ -11,6 +11,22 @@ import Testing
 @MainActor
 @Suite
 struct ChartSurfaceRenderTests {
+  @Test(
+    "LineChart uses its full width with visible and hidden y-axis labels",
+    arguments: [20, 40, 52], [true, false])
+  func lineChartWidth(width: Int, showLabels: Bool) {
+    let series = LineChartSeries("S", points: [.init(x: 0, y: 0), .init(x: 1, y: 10_000)])
+    let chart = LineChart("W", series: [series], height: 5, width: width)
+      .chartYAxis(showLabels ? .automatic : .hidden)
+    let surface = ContractTestRenderer().render(
+      chart, context: .init(identity: testIdentity("Width"))
+    )
+    .rasterSurface
+    let rule = String(repeating: "─", count: showLabels ? width - 7 : width)
+    #expect(surface.lines.contains((showLabels ? "      ┼" : "") + rule))
+    #expect(surface.size.width == width)
+  }
+
   @Test("Meter and Sparkline render compact metrics displays")
   func metricsDisplaysRenderCompactTracksAndTrendGlyphs() {
     let meterArtifacts = ContractTestRenderer().render(

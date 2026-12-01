@@ -6,6 +6,7 @@ import SwiftTUIViews
 public struct LineChart<Label: View, Summary: View>: View {
   public var series: [LineChartSeries]
   public var height: Int
+  /// Width of the plot and its y-axis in terminal cells. Defaults to 60, with a minimum of 20.
   public var width: Int?
   public var xAxis: LineChartXAxis
   public var yAxis: LineChartYAxis

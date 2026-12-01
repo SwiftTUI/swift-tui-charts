@@ -138,7 +138,7 @@ struct ChartAnimationBehaviorTests {
       // Nothing is drawn in the axis columns, below the plot or to the right of it.
       for row in 2...6 {
         #expect(frame.cells[row][0..<7] == new.cells[row][0..<7])
-        #expect(frame.cells[row][29...] == new.cells[row][29...])
+        #expect(frame.cells[row][30...] == new.cells[row][30...])
       }
       #expect(Array(frame.cells[7...]) == Array(new.cells[7...]))
     }
@@ -394,7 +394,7 @@ struct ChartAnimationBehaviorTests {
     // draws in from the left. A match by position would start the new series there.
     let drawn = plots.map { $0[0].count { $0.character != " " } }
     #expect(plots[0][0] == plot(change.before)[0])
-    #expect(drawn.first == 22 && drawn == drawn.sorted(by: >) && distinctCount(drawn) > 2)
+    #expect(drawn.first == 23 && drawn == drawn.sorted(by: >) && distinctCount(drawn) > 2)
     #expect(change.frames.last == rest)
   }
 

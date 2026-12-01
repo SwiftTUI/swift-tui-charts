@@ -19,7 +19,7 @@ func lineChartBody(
   sampledSeries: [LineChartSeries]? = nil
 ) -> some View {
   let yAxisLabelWidth = yAxis.isHidden ? 0 : 6
-  let yAxisChromeWidth = yAxis.isHidden ? 0 : 2
+  let yAxisChromeWidth = yAxis.isHidden ? 0 : 1
   let plotWidth = max(1, width - yAxisLabelWidth - yAxisChromeWidth)
   let plotHeight = max(1, height)
 
@@ -89,7 +89,7 @@ func lineChartBody(
     }
     if !xAxis.isHidden {
       HStack(alignment: .center, spacing: 0) {
-        Text(String(repeating: " ", count: yAxisLabelWidth + (yAxis.isHidden ? 0 : 1)))
+        Text(String(repeating: " ", count: yAxisLabelWidth + yAxisChromeWidth))
         Text(formatXAxisLine(xTicks: xTicks, plotWidth: plotWidth))
           .foregroundStyle(.separator)
       }
@@ -127,18 +127,37 @@ private func lineChartRow(
   return Text(Text.RichContent(stringInterpolation: interpolation))
 }
 
-private func formatXAxisLine(xTicks: [AxisTickLabel], plotWidth: Int) -> String {
-  var line = Array(repeating: Character(" "), count: plotWidth)
-  for tick in xTicks {
-    let text = Array(tick.text)
-    let start = max(0, tick.col - text.count / 2)
-    for (i, ch) in text.enumerated() {
-      let position = start + i
-      guard position < plotWidth else { break }
-      line[position] = ch
-    }
+/// Center each label on its tick, shifting it inward at either edge. Reserve the two
+/// endpoints first (the left wins if they collide), then fit interior labels from the
+/// left. Adjacent labels require a blank cell. Skip labels wider than the plot.
+func formatXAxisLine(xTicks: [AxisTickLabel], plotWidth: Int) -> String {
+  func columns(for tick: AxisTickLabel) -> Range<Int>? {
+    let width = layoutText(for: tick.text, width: nil).size.width
+    guard width > 0, width <= plotWidth else { return nil }
+    let start = min(max(0, tick.col - width / 2), plotWidth - width)
+    return start..<(start + width)
   }
-  return String(line)
+
+  var line = ""
+  var end = 0
+  func append(_ text: String, in columns: Range<Int>) {
+    line += String(repeating: " ", count: columns.lowerBound - end) + text
+    end = columns.upperBound
+  }
+
+  if let first = xTicks.first, let span = columns(for: first) {
+    append(first.text, in: span)
+  }
+  let last = xTicks.dropFirst().last
+  let lastSpan = last.flatMap(columns).flatMap { end == 0 || $0.lowerBound > end ? $0 : nil }
+  for tick in xTicks.dropFirst().dropLast() {
+    guard let span = columns(for: tick), end == 0 || span.lowerBound > end,
+      lastSpan.map({ span.upperBound < $0.lowerBound }) ?? true
+    else { continue }
+    append(tick.text, in: span)
+  }
+  if let last, let lastSpan { append(last.text, in: lastSpan) }
+  return line + String(repeating: " ", count: plotWidth - end)
 }
 
 @MainActor

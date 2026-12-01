@@ -105,6 +105,32 @@ struct LineChartYAxisTickTests {
 
 @Suite("LineChart X axis ticks")
 struct LineChartXAxisTickTests {
+  @Test("numeric labels fit both edges and reserve a space before the last tick")
+  func formattedNumericEdges() {
+    let ticks = xAxisTickLabels(
+      domain: 0...10_000, ticks: .count(5),
+      format: .number(.number.locale(Locale(identifier: "en_US"))), plotWidth: 15)
+    #expect(formatXAxisLine(xTicks: ticks, plotWidth: 15) == "0 2,500  10,000")
+  }
+
+  @Test("dense month labels keep the whole first and last months")
+  func formattedDateEdges() {
+    let end = Date(timeIntervalSinceReferenceDate: 90 * 86_400)  // April 1, 2001 UTC
+    let ticks = xAxisTickLabels(
+      domain: 0...end.timeIntervalSinceReferenceDate,
+      ticks: .dates(every: .month),
+      format: .date(.dateTime.month(.abbreviated).locale(Locale(identifier: "en_US"))),
+      plotWidth: 9)
+    #expect(formatXAxisLine(xTicks: ticks, plotWidth: 9) == "Jan   Apr")
+  }
+
+  @Test("wide glyphs occupy terminal cells and oversize labels are omitted whole")
+  func formattedWideLabels() {
+    let ticks = [AxisTickLabel(col: 0, text: "日本"), .init(col: 6, text: "月")]
+    #expect(formatXAxisLine(xTicks: ticks, plotWidth: 7) == "日本 月")
+    #expect(formatXAxisLine(xTicks: ticks, plotWidth: 3) == " 月")
+  }
+
   @Test("xAxisTickLabels with .count(N) yields N evenly spaced labels")
   func xCountEvenSpacing() {
     let labels = xAxisTickLabels(
