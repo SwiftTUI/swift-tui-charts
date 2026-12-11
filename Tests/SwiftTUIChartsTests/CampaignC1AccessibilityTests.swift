@@ -12,13 +12,13 @@ struct CampaignC1AccessibilityTests {
     func render<V: View>(
       _ view: V, height: Int = 24,
       environment: EnvironmentValues = .init()
-    ) -> RenderSnapshot {
+    ) -> RenderResult {
       ContractTestRenderer().render(
         view,
         context: .init(identity: testIdentity("C1", String(id)), environmentValues: environment),
         proposal: .init(width: 80, height: height))
     }
-    func labels(_ snapshot: RenderSnapshot) -> [String] {
+    func labels(_ snapshot: RenderResult) -> [String] {
       snapshot.semanticSnapshot.accessibilityNodes.compactMap(\.label)
     }
     switch id {

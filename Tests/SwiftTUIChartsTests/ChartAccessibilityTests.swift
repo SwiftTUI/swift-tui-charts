@@ -47,13 +47,13 @@ struct ChartAccessibilityTests {
   }
 
   @Test(
-    "selected profiles separate coincident series without changing their common scale",
-    arguments: AccessibilityColorProfile.allCases)
-  func separatedSeries(profile: AccessibilityColorProfile) {
+    "selected palettes separate coincident series without changing their common scale",
+    arguments: AccessibilityPalette.allCases)
+  func separatedSeries(palette: AccessibilityPalette) {
     var environment = EnvironmentValues()
-    environment.accessibilityPreferences.colorProfile = profile
-    // The standard profile exercises the independent no-color preference.
-    environment.accessibilityPreferences.differentiateWithoutColor = profile == .standard
+    environment.accessibilityPreferences.accessibilityPalette = palette
+    // The standard palette exercises the independent no-color preference.
+    environment.accessibilityPreferences.differentiateWithoutColor = palette == .standard
     let snapshot = ContractTestRenderer().render(
       LineChart(
         "Trend",

@@ -75,7 +75,7 @@ private let toneCalendar: Calendar = {
 @MainActor
 @Suite("Chart tone colors")
 struct ChartToneColorTests {
-  private func render<V: View>(_ view: V, colorCues: Bool = false) -> RenderSnapshot {
+  private func render<V: View>(_ view: V, colorCues: Bool = false) -> RenderResult {
     var environment = EnvironmentValues()
     environment.accessibilityPreferences.differentiateWithoutColor = colorCues
     return ContractTestRenderer().render(

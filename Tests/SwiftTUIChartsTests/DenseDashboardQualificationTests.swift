@@ -27,7 +27,7 @@ struct DenseDashboardQualificationTests {
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         let renderer = ContractTestRenderer()
         var durations: [Double] = []
-        var snapshot: RenderSnapshot?
+        var snapshot: RenderResult?
         for _ in 0..<3 {
           let start = ContinuousClock.now
           snapshot = renderer.render(

@@ -165,7 +165,7 @@ struct ChartSnapshotStepper<Chart: View> {
   }
 
   /// Renders `stage` on the retained graph at `milliseconds` after the first frame.
-  func frame(stage: Int, at milliseconds: Int) -> RenderSnapshot {
+  func frame(stage: Int, at milliseconds: Int) -> RenderResult {
     renderer.render(
       chart(stage).animation(ChartStageRunner<Chart>.linear, value: stage),
       context: .init(identity: identity, invalidatedIdentities: [identity]),
@@ -175,7 +175,7 @@ struct ChartSnapshotStepper<Chart: View> {
   }
 
   /// A static render of `stage` on a graph that never showed any other stage.
-  func restingFrame(stage: Int) -> RenderSnapshot {
+  func restingFrame(stage: Int) -> RenderResult {
     ContractTestRenderer().render(
       chart(stage).animation(ChartStageRunner<Chart>.linear, value: stage),
       context: .init(identity: identity),

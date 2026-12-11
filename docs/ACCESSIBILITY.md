@@ -85,7 +85,7 @@ subtree's semantics so glyphs and image bytes are not read as duplicate data.
 
 ## Color-independent presentation
 
-Increased contrast, any nonstandard color profile, or differentiate-without-color
+Increased contrast, any nonstandard palette, or differentiate-without-color
 enables visible status words alongside semantic tones. Stacks show a named track
 for each segment on the same total; threshold gauges list their named band
 boundaries. Multi-series line plots use labeled small multiples with a common X/Y
@@ -94,5 +94,5 @@ These presentations can require more rows than the standard chart. Place tall
 charts in a scrollable container. The exact-data review remains unchanged.
 
 The framework applies the selected palette and contrast policy to chart text and
-glyphs. Author units, labels and meaningful status text; no color profile can infer
+glyphs. Author units, labels and meaningful status text; no palette can infer
 meaning from arbitrary colors or certify whole-application WCAG conformance.

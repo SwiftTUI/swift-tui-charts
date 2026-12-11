@@ -16,7 +16,7 @@ private func chartDataExercise<Root: View>(
   proposal: ProposedSize = .init(width: 64, height: 16),
   compareSemanticSnapshot: Bool = true,
   makeRoot: (Int) -> Root,
-  verify: (Int, RenderSnapshot) -> Void
+  verify: (Int, RenderResult) -> Void
 ) {
   let renderer = ContractTestRenderer()
   let identity = testIdentity("ChartData", attempt)
@@ -89,11 +89,11 @@ private func chartDataPublicNodes(_ snapshot: SemanticSnapshot) -> [Accessibilit
   }
 }
 
-private func chartDataText(_ snapshot: RenderSnapshot) -> String {
+private func chartDataText(_ snapshot: RenderResult) -> String {
   snapshot.rasterSurface.lines.joined(separator: "\n")
 }
 
-private func chartDataAccessibilityLabels(_ snapshot: RenderSnapshot) -> [String] {
+private func chartDataAccessibilityLabels(_ snapshot: RenderResult) -> [String] {
   snapshot.semanticSnapshot.accessibilityNodes.compactMap(\.label)
 }
 
