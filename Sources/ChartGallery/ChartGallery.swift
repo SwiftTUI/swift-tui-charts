@@ -1,7 +1,7 @@
 import SwiftTUI
 
 @main
-struct ChartGalleryApp: App {
+struct ChartGalleryApp: App, SwiftTUICommand {
   nonisolated static let configuration = CommandConfiguration(
     commandName: "chart-gallery",
     abstract: "Browse the charts in SwiftTUICharts.",
