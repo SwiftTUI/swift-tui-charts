@@ -13,8 +13,8 @@ on the public `SwiftTUIViews` authoring surface of
 - The package names **no** framework-internal API. There is no
   `PrimitiveView`/`ResolvableView` conformance, no `ResolveContext`, and no
   package-access lowering anywhere in this repository.
-- The single dependency of the library target is the `SwiftTUIViews` product, bounded
-  with `.upToNextMajor(from: "0.26.0")` to public `swift-tui` tags. The gallery
+- The single dependency of the library target is the `SwiftTUIViews` product
+  from the `1.0.0-dev` branch of `swift-tui`. The gallery
   and the tests use more products of the same package: `SwiftTUI` for the
   gallery, and `SwiftTUIRuntime` and `SwiftTUITestSupport` for the tests. The `SwiftTUIViews` product re-exports
   `SwiftTUICore`. `SwiftTUICore` re-exports `SwiftTUIGraph` and
@@ -378,5 +378,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects framework `>= 0.26.0` and `< 1.0.0` through a public
-tagged HTTPS dependency. No coordination checkout or compile-time flag is needed.
+The native manifest selects the public `1.0.0-dev` branch of `swift-tui` over
+HTTPS. No coordination checkout or compile-time flag is needed.

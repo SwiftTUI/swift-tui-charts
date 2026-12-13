@@ -8,7 +8,7 @@ import PackageDescription
 // metric-oriented views (bar/column/line charts, meters, gauges, sparklines,
 // heatmaps, timelines) composed from the public `SwiftTUIViews` authoring
 // surface. The framework it draws with lives in the `swift-tui` package,
-// consumed through a public, tagged HTTPS dependency.
+// consumed through its public 1.0.0-dev branch over HTTPS.
 //
 // The package also builds `chart-gallery`, a terminal app that shows every
 // chart with its code. Only the gallery and the tests use the `SwiftTUI`
@@ -52,7 +52,7 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/SwiftTUI/swift-tui.git",
-      .upToNextMajor(from: "0.26.0")
+      branch: "1.0.0-dev"
     ),
     .package(
       url: "https://github.com/swiftlang/swift-docc-plugin.git",

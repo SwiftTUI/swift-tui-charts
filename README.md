@@ -13,6 +13,9 @@ This is not a port of Apple's [Swift Charts](https://developer.apple.com/documen
 
 ## Usage
 
+For development on `1.0.0-dev`, use `branch: "1.0.0-dev"` for both packages.
+The version ranges below install the released packages.
+
 [Usage guide](https://swifttui.sh/docs/charts/documentation/swifttuicharts/getting-started) · [API reference](https://swifttui.sh/docs/charts/documentation/swifttuicharts)
 
 Add the `SwiftTUICharts` product to your SwiftTUI target.

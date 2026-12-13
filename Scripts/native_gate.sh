@@ -5,7 +5,7 @@ set -euo pipefail
 # run the test suite with SwiftPM, then verify the public API baseline. The
 # chart library is platform-portable (macOS and Linux; the WASI cross-compile
 # runs in CI), so unlike the SwiftUI host gate there is no platform skip.
-# Resolves the `swift-tui` dependency from its public tagged release. Matches
+# Resolves the `swift-tui` dependency from the public 1.0.0-dev branch. Matches
 # the org toolchain convention (swiftly-managed Swift). Run by this repo's CI
 # and by the coordination repo's gates.
 
