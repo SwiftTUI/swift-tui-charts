@@ -3,12 +3,12 @@ name: Test
 # Remote verification of this repo's public contract: SwiftTUICharts builds
 # from a fresh clone with native tools only, resolving swift-tui through its
 # public tagged HTTPS dependency, and its test suite and public API baseline
-# pass. This runs the same command as the org root's
+# pass. This runs the same command as the coordination repo's
 # //:swift_tui_charts_native_gate (the chart gallery's command line, the
 # swiftly-managed `swift test`, and the API check), so a red here means the
 # org gate would be red too.
 #
-# Lane shape (swift-tui-org plan 2026-08-25-001 Stage 4):
+# Lane shape (the coordination repo's plan 2026-08-25-001 Stage 4):
 #   * push / pull_request  — Linux `swift test` + API baseline, and the
 #                            wasm32-wasi cross-compile. This is the hot path.
 #   * tag push (`*.*.*`)   — the above plus a release-configuration build on
