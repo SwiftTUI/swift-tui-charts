@@ -86,7 +86,7 @@ Run `swift run -c release chart-gallery` from this package. Use ↑/↓ to brows
 </tbody>
 </table>
 
-Each chart carries an accessibility summary and its source values as [navigable data](docs/ACCESSIBILITY.md). `ChartDataView` is that data review as a view of its own: show it for exact values, or use it as the accessible alternative to a custom graphic. Charts render on the terminal, web and SwiftUI hosts and adapt to the terminal's color capabilities, from true color down to ASCII without color.
+Each chart carries an accessibility summary and its source values as [navigable data](docs/ACCESSIBILITY.md). Use `ChartDataView` to show exact values or to offer an accessible alternative to a custom graphic. Charts render in terminals and browsers. In a terminal they adapt to its capabilities, from true color down to ASCII without color.
 
 ## Compatibility and license
 
