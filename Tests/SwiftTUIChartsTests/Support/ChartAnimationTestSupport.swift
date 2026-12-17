@@ -62,7 +62,7 @@ struct ChartStageScene<Chart: View>: View {
         }
       chart(stage)
     }
-    .environment(\.accessibilityReduceMotion, reducesMotion)
+    .environment(\.accessibilityPreferences.reduceMotion, reducesMotion)
   }
 }
 
