@@ -264,7 +264,7 @@ jobs:
     # nightly-if-changed, at every tag (required for a release), and on demand.
     needs: changes
     if: needs.changes.outputs.changed == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout
