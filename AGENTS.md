@@ -10,7 +10,7 @@ introduction. [docs/](docs/README.md) holds internal notes.
 for [SwiftTUI](https://github.com/SwiftTUI/swift-tui). Every chart is an
 ordinary SwiftTUI `View` composed from the public `SwiftTUIViews` authoring
 surface. This package uses **no** package-internal framework API. The
-`swift-tui` dependency is the public `1.0.0-dev` branch over HTTPS. Only
+`swift-tui-core` dependency is the public `1.0.0-alpha.2` tag over HTTPS. Only
 the SwiftTUI org coordination overlay can rewrite it to a local path.
 
 The package also builds `chart-gallery`, a terminal app that shows every chart
@@ -24,7 +24,7 @@ swiftly run swift build                            # Build
 swiftly run swift test                             # Full test suite
 swiftly run swift test --filter LineChartRasterTests   # One suite
 swiftly run swift run -c release chart-gallery     # Run the gallery (release: debug frames are slow)
-swiftly run swift run chart-gallery --list         # Print the gallery entries and exit
+swiftly run swift run --package-path Gallery chart-gallery --list         # Print the gallery entries and exit
 Scripts/native_gate.sh                         # Repo gate (gallery command line + tests + API baseline)
 Scripts/check_public_api_baseline.sh               # Public API drift check
 Scripts/generate_public_api_baseline.sh            # Regenerate after reviewed API changes
@@ -39,7 +39,7 @@ runs match the pinned toolchain in `.swift-version`.
 - `Sources/SwiftTUICharts/` — contains one file for each chart family,
   `*Support.swift` helpers, and `SwiftTUICharts.docc/`. Charts import only
   `SwiftTUIViews`. Date and calendar files also import `Foundation`.
-- `Sources/ChartGallery/` — the `chart-gallery` executable. `GalleryChart.swift`
+- `Gallery/Sources/ChartGallery/` — the `chart-gallery` executable. `GalleryChart.swift`
   is the catalog: one entry for each chart view, with its name, description
   and code. `ChartStage.swift` builds the chart of each entry and draws it on
   the stage. `Microgrid.swift` holds the three fixed readings that the charts

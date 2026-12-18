@@ -4,16 +4,6 @@
 import Foundation
 import PackageDescription
 
-// `swift-tui-charts` is the chart library for SwiftTUI: compact charts and
-// metric-oriented views (bar/column/line charts, meters, gauges, sparklines,
-// heatmaps, timelines) composed from the public `SwiftTUIViews` authoring
-// surface. The framework it draws with lives in the `swift-tui` package,
-// consumed through its public 1.0.0-dev branch over HTTPS.
-//
-// The package also builds `chart-gallery`, a terminal app that shows every
-// chart with its code. Only the gallery and the tests use the `SwiftTUI`
-// product; the library target depends on `SwiftTUIViews` alone.
-
 let explicitPlatforms = ProcessInfo.processInfo.environment["DISABLE_EXPLICIT_PLATFORMS"] != "1"
 
 let packagePlatforms: [SupportedPlatform]? = {
@@ -46,32 +36,17 @@ let package = Package(
   name: "swift-tui-charts",
   platforms: packagePlatforms,
   products: [
-    .library(name: "SwiftTUICharts", targets: ["SwiftTUICharts"]),
-    .executable(name: "chart-gallery", targets: ["ChartGallery"]),
+    .library(name: "SwiftTUICharts", targets: ["SwiftTUICharts"])
   ],
   dependencies: [
-    .package(
-      url: "https://github.com/SwiftTUI/swift-tui.git",
-      branch: "1.0.0-dev"
-    ),
-    .package(
-      url: "https://github.com/swiftlang/swift-docc-plugin.git",
-      from: "1.5.0"
-    ),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.2"),
+    .package(url: "https://github.com/swiftlang/swift-docc-plugin.git", from: "1.5.0"),
   ],
   targets: [
     .target(
       name: "SwiftTUICharts",
       dependencies: [
-        .product(name: "SwiftTUIViews", package: "swift-tui")
-      ],
-      swiftSettings: swiftSettings()
-    ),
-    .executableTarget(
-      name: "ChartGallery",
-      dependencies: [
-        "SwiftTUICharts",
-        .product(name: "SwiftTUI", package: "swift-tui"),
+        .product(name: "SwiftTUIViews", package: "swift-tui-core")
       ],
       swiftSettings: swiftSettings()
     ),
@@ -79,10 +54,9 @@ let package = Package(
       name: "SwiftTUIChartsTests",
       dependencies: [
         "SwiftTUICharts",
-        "ChartGallery",
-        .product(name: "SwiftTUI", package: "swift-tui"),
-        .product(name: "SwiftTUIRuntime", package: "swift-tui"),
-        .product(name: "SwiftTUITestSupport", package: "swift-tui"),
+
+        .product(name: "SwiftTUIRuntime", package: "swift-tui-core"),
+        .product(name: "SwiftTUITestSupport", package: "swift-tui-core"),
       ],
       exclude: ["Fixtures"],
       swiftSettings: swiftSettings()

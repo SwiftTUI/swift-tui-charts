@@ -2,7 +2,7 @@
 
 `swift-tui-charts` ships one Swift module, `SwiftTUICharts`, built entirely
 on the public `SwiftTUIViews` authoring surface of
-[`swift-tui`](https://github.com/SwiftTUI/swift-tui). The package also builds
+[`swift-tui-core`](https://github.com/SwiftTUI/swift-tui-core). The separate Gallery package builds
 `chart-gallery`, an executable that shows every chart. See
 [The gallery](#the-gallery).
 
@@ -14,9 +14,9 @@ on the public `SwiftTUIViews` authoring surface of
   `PrimitiveView`/`ResolvableView` conformance, no `ResolveContext`, and no
   package-access lowering anywhere in this repository.
 - The single dependency of the library target is the `SwiftTUIViews` product
-  from the `1.0.0-dev` branch of `swift-tui`. The gallery
-  and the tests use more products of the same package: `SwiftTUI` for the
-  gallery, and `SwiftTUIRuntime` and `SwiftTUITestSupport` for the tests. The `SwiftTUIViews` product re-exports
+  from `swift-tui-core` at `1.0.0-alpha.2`. The library tests use
+  `SwiftTUIRuntime` and `SwiftTUITestSupport` from core. Only the Gallery
+  package needs the `SwiftTUI` launcher. The `SwiftTUIViews` product re-exports
   `SwiftTUICore`. `SwiftTUICore` re-exports `SwiftTUIGraph` and
   `SwiftTUIPrimitives`. Thus, `import SwiftTUIViews` also provides the value
   vocabulary (`Color`, `AnyShapeStyle`, `SemanticMetadata`, and geometry
@@ -51,7 +51,7 @@ cell-view output across all five terminal profiles at 80×24 and 160×60, with
 
 ## The gallery
 
-`Sources/ChartGallery/` builds `chart-gallery`, a terminal app. It shows each
+`Gallery/Sources/ChartGallery/` builds `chart-gallery`, a terminal app. It shows each
 chart with a line that describes it and the code that builds it. The gallery
 uses the public API of `SwiftTUICharts` and the `SwiftTUI` product only, as an
 application does.
@@ -378,5 +378,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects the public `1.0.0-dev` branch of `swift-tui` over
+The native manifest selects the public `1.0.0-alpha.2` tag of `swift-tui-core` over
 HTTPS. No coordination checkout or compile-time flag is needed.

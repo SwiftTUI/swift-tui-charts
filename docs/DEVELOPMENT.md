@@ -25,7 +25,7 @@ Always build and run tests through `swiftly run swift ...`.
 ```bash
 swiftly run swift run -c release chart-gallery             # Open on the first chart
 swiftly run swift run -c release chart-gallery line-chart  # Open on a named chart
-swiftly run swift run chart-gallery --list                 # Print the names and exit
+swiftly run swift run --package-path Gallery chart-gallery --list                 # Print the names and exit
 ```
 
 The up and down arrows browse, Space or a click on the stage moves the chart

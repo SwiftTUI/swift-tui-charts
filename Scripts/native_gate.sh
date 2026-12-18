@@ -4,7 +4,7 @@ set -euo pipefail
 # swift-tui-charts native gate: run the chart gallery's command line, build +
 # run the test suite with SwiftPM, then verify the public API baseline. The
 # same checks run on macOS and Linux. CI also cross-compiles for WASI.
-# Resolves the `swift-tui` dependency from the public 1.0.0-dev branch. Matches
+# Resolves the core and launcher dependencies from public alpha tags. Matches
 # the org toolchain convention (swiftly-managed Swift). Run by this repo's CI
 # and by the coordination repo's gates.
 
@@ -32,9 +32,10 @@ run_swift() {
 
 # The gallery is an executable, so the gate runs it as a user does. Both
 # flags parse the command line and exit before a terminal session starts.
-run_swift run chart-gallery --list
-run_swift run --skip-build chart-gallery --help
+run_swift run --package-path Gallery chart-gallery --list
+run_swift run --package-path Gallery --skip-build chart-gallery --help
 
-run_swift test
+run_swift test --no-parallel
+run_swift test --package-path Gallery --no-parallel
 
 Scripts/check_public_api_baseline.sh

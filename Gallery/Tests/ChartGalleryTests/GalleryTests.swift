@@ -9,8 +9,8 @@ import Testing
 /// A scene that still had a frame armed when a test stopped stepping it.
 private struct SceneDidNotSettle: Error {}
 
-/// The root of the repository: this file is two directories below it.
-private let repositoryRoot = URL(filePath: #filePath)
+/// The root of the repository: this file is three directories below it.
+private let repositoryRoot = URL(filePath: #filePath).deletingLastPathComponent()
   .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
 /// The rows of each chart with each reading, at the size that the chart takes for itself.
@@ -70,7 +70,7 @@ struct GalleryTests {
   private func chartRows(_ chart: GalleryChart, _ dataset: Int) -> [String] {
     let key = "\(chart.rawValue) \(dataset)"
     if let rows = renderedCharts[key] { return rows }
-    let rows = ContractTestRenderer().render(
+    let rows = ViewTestRenderer().render(
       GalleryChartView(chart: chart, now: Microgrid.readings[dataset])
     ).rasterSurface.lines
     renderedCharts[key] = rows
@@ -80,7 +80,7 @@ struct GalleryTests {
   private func render(_ stage: ChartStage, in environment: EnvironmentValues = .init())
     -> RasterSurface
   {
-    ContractTestRenderer().render(stage, context: .init(environmentValues: environment))
+    ViewTestRenderer().render(stage, context: .init(environmentValues: environment))
       .rasterSurface
   }
 
@@ -186,7 +186,7 @@ struct GalleryTests {
     arguments: GalleryChart.allCases)
   func code(_ chart: GalleryChart) throws {
     let source = try String(
-      contentsOf: repositoryRoot.appending(path: "Sources/ChartGallery/ChartStage.swift"),
+      contentsOf: repositoryRoot.appending(path: "Gallery/Sources/ChartGallery/ChartStage.swift"),
       encoding: .utf8)
     // The code of an entry is the lines below its `snippet` comment that are indented as
     // far as the comment: the lines of its case of the `switch`.
@@ -500,7 +500,7 @@ struct GalleryTests {
     // A fade of a new row changes colors and not glyphs. The filled cells of the bars change
     // from frame to frame, so the bars themselves are in flight.
     let filled = frames.map { frame in frame.lines.joined().count { $0 == "█" } }
-    #expect(distinctCount(filled) > 3)
+    #expect(Set(filled).count > 3)
     // The name of the reading and the values of the chart are the new ones on every frame.
     #expect(
       frames.allSatisfy { frame in frame.lines.contains { $0.contains("21 Jun 13:00  2/3") } })

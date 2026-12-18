@@ -2,7 +2,7 @@
 
 ![Swift 6.4](https://img.shields.io/badge/Swift-6.4-F05138?logo=swift&logoColor=white)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%2015%2B%20%C2%B7%20Linux%20%C2%B7%20WASI-1E90FF)
-![Status](https://img.shields.io/badge/status-0.23.0%20pre--release-DAA520)
+![Status](https://img.shields.io/badge/status-1.0.0--alpha.1-DAA520)
 ![License](https://img.shields.io/badge/license-MIT-3DA639)
 
 Charts for SwiftTUI apps, drawn in terminal cells: meters, gauges, bars, columns, lines, sparklines, heatmaps and timelines. Each chart is an ordinary SwiftTUI `View` that takes plain Swift values.
@@ -11,10 +11,12 @@ This is not a port of Apple's [Swift Charts](https://developer.apple.com/documen
 
 <img src="Media/column-chart.gif" width="504" alt="A column chart of energy by hour moving between three sets of data">
 
+The library uses SwiftTUI Core. The runnable gallery and its launcher integration tests
+live in the separate `Gallery` package. Run `swift test --package-path Gallery --no-parallel` to test it.
+
 ## Usage
 
-For development on `1.0.0-dev`, use `branch: "1.0.0-dev"` for both packages.
-The version ranges below install the released packages.
+Pin both packages exactly while the 1.0.0 alpha API is changing.
 
 [Usage guide](https://swifttui.sh/docs/charts/documentation/swifttuicharts/getting-started) · [API reference](https://swifttui.sh/docs/charts/documentation/swifttuicharts)
 
@@ -22,8 +24,8 @@ Add the `SwiftTUICharts` product to your SwiftTUI target.
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/SwiftTUI/swift-tui.git", .upToNextMajor(from: "0.26.0")),
-  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", .upToNextMajor(from: "0.23.0")),
+  .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1"),
+  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", exact: "1.0.0-alpha.1"),
 ],
 targets: [
   .executableTarget(
@@ -61,7 +63,7 @@ struct Dashboard: View {
 }
 ```
 
-Run `swift run -c release chart-gallery` from this package. Use ↑/↓ to browse and Space to move the chart to its next set of data.
+Run `swift run --package-path Gallery -c release chart-gallery` from this package. Use ↑/↓ to browse and Space to move the chart to its next set of data.
 
 ## Charts
 
