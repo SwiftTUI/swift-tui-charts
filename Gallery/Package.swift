@@ -38,8 +38,8 @@ let package = Package(
   products: [.executable(name: "chart-gallery", targets: ["ChartGallery"])],
   dependencies: [
     .package(name: "swift-tui-charts", path: ".."),
-    .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.1"),
-    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.2"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.2"),
+    .package(url: "https://github.com/SwiftTUI/swift-tui-core.git", exact: "1.0.0-alpha.3"),
   ],
   targets: [
     .executableTarget(
