@@ -24,8 +24,8 @@ Add the `SwiftTUICharts` product to your SwiftTUI target.
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.2"),
-  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", exact: "1.0.0-alpha.2"),
+  .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.3"),
+  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", exact: "1.0.0-alpha.3"),
 ],
 targets: [
   .executableTarget(
