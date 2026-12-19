@@ -1,4 +1,3 @@
-import Foundation
 import SwiftTUIViews
 
 /// A multi-series continuous plot that supports `.line`, `.area`, and `.step` series styles.

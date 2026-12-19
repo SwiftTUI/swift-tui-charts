@@ -1,5 +1,10 @@
-public import Foundation
 import SwiftTUIViews
+
+#if os(Linux)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 /// A GitHub-style weekday × week intensity grid for daily activity data.
 public struct CalendarHeatmap<Label: View, Summary: View>: View {

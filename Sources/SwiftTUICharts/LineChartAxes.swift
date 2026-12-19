@@ -1,4 +1,9 @@
-public import Foundation
+#if os(Linux)
+  public import FoundationEssentials
+  public import FoundationInternationalization
+#else
+  public import Foundation
+#endif
 
 /// Calendar stride for the X axis when X is interpreted as a date.
 public enum DateAxisStride: Hashable, Sendable {

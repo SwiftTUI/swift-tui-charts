@@ -1,4 +1,8 @@
-public import Foundation
+#if os(Linux)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 /// A `(x, y)` point in a line chart's continuous coordinate space.
 /// A nonfinite coordinate marks a gap: it contributes neither a domain value nor a connector.

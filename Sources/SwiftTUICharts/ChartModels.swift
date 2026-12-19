@@ -1,5 +1,10 @@
-public import Foundation
 import SwiftTUIViews
+
+#if os(Linux)
+  public import FoundationEssentials
+#else
+  public import Foundation
+#endif
 
 /// A single entry in a compact timeline view.
 public struct TimelineEntry: Hashable, Sendable {

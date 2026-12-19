@@ -1,4 +1,3 @@
-import Foundation
 import SwiftTUIViews
 
 func chartDataTone(_ tone: BannerTone) -> String? {

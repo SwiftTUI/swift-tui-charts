@@ -1,4 +1,9 @@
-import Foundation
+#if os(Linux)
+  import FoundationEssentials
+  import FoundationInternationalization
+#else
+  import Foundation
+#endif
 
 struct AxisTickLabel: Equatable, Sendable {
   var row: Int

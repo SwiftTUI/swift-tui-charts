@@ -128,6 +128,39 @@ struct CalendarHeatmapDateMathTests {
     #expect(french != defaulted)
   }
 
+  @Test("Heatmap labels and accessible day names match DateFormatter across DST and calendars")
+  func heatmapFormatting() throws {
+    for id in [Calendar.Identifier.gregorian, .buddhist, .hebrew] {
+      var calendar = Calendar(identifier: id)
+      calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+      let first = Self.date("2024-03-09")
+      let last = Self.date("2024-03-13")
+      let range = first...last
+      let bucket = bucketDays([], range: range, calendar: calendar, weekStart: .sunday)
+      let data = calendarHeatmapData(
+        bucket: bucket, range: range, calendar: calendar, weekStart: .sunday)
+      let previous = DateFormatter()
+      previous.calendar = calendar
+      previous.timeZone = calendar.timeZone
+      previous.locale = Locale(identifier: "en_US_POSIX")
+      previous.dateFormat = "yyyy-MM-dd"
+      try #require(data.count == 5)
+      for (offset, record) in data.enumerated() {
+        let day = try #require(calendar.date(byAdding: .day, value: offset, to: first))
+        #expect(record.category == previous.string(from: day))
+        #expect(record.detail?.contains(calendar.timeZone.identifier) == true)
+      }
+      for localeID in ["en_US_POSIX", "de_DE", "fr_FR"] {
+        let locale = Locale(identifier: localeID)
+        previous.locale = locale
+        previous.dateFormat = "MMM"
+        let labels = monthHeaderLabels(
+          firstColumnDate: first, columnCount: 1, calendar: calendar, locale: locale)
+        #expect(labels == [previous.string(from: first)])
+      }
+    }
+  }
+
   @Test("empty-data fallback range is a fixed reference instant, not wall-clock Date()")
   func fallbackRangeIsDeterministic() {
     let first = calendarHeatmapFallbackRange()

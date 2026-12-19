@@ -1,5 +1,10 @@
-import Foundation
 import SwiftTUICharts
+
+#if os(Linux)
+  import FoundationEssentials
+#else
+  import Foundation
+#endif
 
 /// One entry in the log of an island microgrid: every number that the gallery charts for one
 /// moment. A reading is one dataset of the gallery.

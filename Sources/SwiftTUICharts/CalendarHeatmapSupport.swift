@@ -1,5 +1,11 @@
-import Foundation
 import SwiftTUIViews
+
+#if os(Linux)
+  import FoundationEssentials
+  import FoundationInternationalization
+#else
+  import Foundation
+#endif
 
 /// If a `CalendarHeatmap` has no explicit `range` or `days`, it uses this range.
 /// This range must not depend on wall-clock time. The rendered frame is a pure function of its inputs.
@@ -125,15 +131,9 @@ func monthHeaderLabels(
   calendar: Calendar,
   locale: Locale = Locale(identifier: "en_US_POSIX")
 ) -> [String] {
-  let formatter = DateFormatter()
-  formatter.calendar = calendar
-  formatter.timeZone = calendar.timeZone
-  // Pin the locale so month abbreviations are an explicit input, never the
-  // machine's ambient `Locale.current`. Matches the LineChart date axis,
-  // which formats with `Locale(identifier: "en_US_POSIX")` for the same
-  // "same input -> same cells" reason.
-  formatter.locale = locale
-  formatter.dateFormat = "MMM"
+  let formatter = Date.VerbatimFormatStyle(
+    format: "\(month: .abbreviated)", locale: locale,
+    timeZone: calendar.timeZone, calendar: calendar)
 
   var labels = Array(repeating: "", count: columnCount)
   var lastMonth = -1
@@ -143,7 +143,7 @@ func monthHeaderLabels(
     }
     let month = calendar.component(.month, from: date)
     if month != lastMonth {
-      labels[column] = formatter.string(from: date)
+      labels[column] = formatter.format(date)
       lastMonth = month
     }
   }
@@ -315,11 +315,9 @@ func calendarHeatmapData(
   let first = startOfWeek(lower, weekStart: weekStart, calendar: calendar)
   var day = lower
   var records: [ChartDataRecord] = []
-  let formatter = DateFormatter()
-  formatter.calendar = calendar
-  formatter.timeZone = calendar.timeZone
-  formatter.locale = Locale(identifier: "en_US_POSIX")
-  formatter.dateFormat = "yyyy-MM-dd"
+  let formatter = Date.VerbatimFormatStyle(
+    format: "\(year: .padded(4))-\(month: .twoDigits)-\(day: .twoDigits)",
+    locale: Locale(identifier: "en_US_POSIX"), timeZone: calendar.timeZone, calendar: calendar)
   while day <= upper {
     let (row, column) = position(of: day, from: first, calendar: calendar)
     let value = bucket.grid[row][column]
@@ -328,7 +326,7 @@ func calendarHeatmapData(
       + "\(String(describing: calendar.identifier)), \(calendar.timeZone.identifier)"
     records.append(
       .init(
-        formatter.string(from: day), value: value, series: "Daily total",
+        formatter.format(day), value: value, series: "Daily total",
         detail: detail, id: String(day.timeIntervalSinceReferenceDate)))
     guard let next = calendar.date(byAdding: .day, value: 1, to: day), next > day else { break }
     day = next
