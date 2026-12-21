@@ -14,7 +14,7 @@ on the public `SwiftTUIViews` authoring surface of
   `PrimitiveView`/`ResolvableView` conformance, no `ResolveContext`, and no
   package-access lowering anywhere in this repository.
 - The single dependency of the library target is the `SwiftTUIViews` product
-  from `swift-tui-core` at `1.0.0-alpha.5`. The library tests use
+  from `swift-tui-core` at `1.0.0-alpha.6`. The library tests use
   `SwiftTUIRuntime` and `SwiftTUITestSupport` from core. Only the Gallery
   package needs the `SwiftTUI` launcher. The `SwiftTUIViews` product re-exports
   `SwiftTUICore`. `SwiftTUICore` re-exports `SwiftTUIGraph` and
@@ -378,5 +378,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects the public `1.0.0-alpha.5` tag of `swift-tui-core` over
+The native manifest selects the public `1.0.0-alpha.6` tag of `swift-tui-core` over
 HTTPS. No coordination checkout or compile-time flag is needed.

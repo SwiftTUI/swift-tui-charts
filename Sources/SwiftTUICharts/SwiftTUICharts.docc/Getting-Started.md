@@ -17,8 +17,8 @@ then depend on the `SwiftTUICharts` product:
 
 ```swift
 dependencies: [
-  .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.4"),
-  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", exact: "1.0.0-alpha.4"),
+  .package(url: "https://github.com/SwiftTUI/swift-tui.git", exact: "1.0.0-alpha.5"),
+  .package(url: "https://github.com/SwiftTUI/swift-tui-charts.git", exact: "1.0.0-alpha.5"),
 ],
 targets: [
   .executableTarget(
