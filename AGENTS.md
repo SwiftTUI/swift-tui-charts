@@ -10,7 +10,7 @@ introduction. [docs/](docs/README.md) holds internal notes.
 for [SwiftTUI](https://github.com/SwiftTUI/swift-tui). Every chart is an
 ordinary SwiftTUI `View` composed from the public `SwiftTUIViews` authoring
 surface. This package uses **no** package-internal framework API. The
-`swift-tui-core` dependency is the public `1.0.0-alpha.7` tag over HTTPS. Only
+`swift-tui-core` dependency is the public `1.0.0-alpha.8` tag over HTTPS. Only
 the SwiftTUI org coordination overlay can rewrite it to a local path.
 
 The package also builds `chart-gallery`, a terminal app that shows every chart
