@@ -194,9 +194,11 @@ SwiftTUICharts.Meter.total
 SwiftTUICharts.Meter.value
 SwiftTUICharts.Sparkline
 SwiftTUICharts.Sparkline.body
-SwiftTUICharts.Sparkline.init(_:values:tone:)
-SwiftTUICharts.Sparkline.init(values:tone:)
-SwiftTUICharts.Sparkline.init(values:tone:label:summary:)
+SwiftTUICharts.Sparkline.height
+SwiftTUICharts.Sparkline.init(_:values:height:ruleColumns:tone:)
+SwiftTUICharts.Sparkline.init(values:height:ruleColumns:tone:)
+SwiftTUICharts.Sparkline.init(values:height:ruleColumns:tone:label:summary:)
+SwiftTUICharts.Sparkline.ruleColumns
 SwiftTUICharts.Sparkline.tone
 SwiftTUICharts.Sparkline.values
 SwiftTUICharts.StackedBarChart

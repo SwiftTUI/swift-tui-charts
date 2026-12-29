@@ -53,15 +53,30 @@ func sparklineMarks(
 func sparklineGlyphString(
   marks: [Double]
 ) -> String {
-  guard !marks.isEmpty else {
-    return "[]"
-  }
+  sparklineRows(marks: marks, height: 1, tier: .standard)[0]
+}
 
-  return stride(from: 0, to: marks.count - 1, by: 2).map { start in
-    guard marks[start] == 1 else { return " " }
-    let index = chartCellOffset(marks[start + 1], maximum: sparklineGlyphs.count - 1)
-    return String(sparklineGlyphs[index])
-  }.joined()
+/// Charts selects its own five ASCII marks before layout. Changing the terminal
+/// substitution table would also change unrelated uses of lower eighth blocks.
+func sparklineRows(
+  marks: [Double], height: Int, tier: GlyphTier, ruleColumns: Set<Int> = []
+) -> [String] {
+  guard !marks.isEmpty else { return ["[]"] }
+  let ladder = tier == .ascii ? Array("_.-=#") : sparklineGlyphs
+  let rows = max(1, height)
+  let levels = rows * ladder.count
+  let heights = stride(from: 0, to: marks.count - 1, by: 2).map { start in
+    marks[start] == 1 ? 1 + chartCellOffset(marks[start + 1], maximum: levels - 1) : 0
+  }
+  return (0..<rows).map { row in
+    let base = (rows - row - 1) * ladder.count
+    return String(
+      heights.enumerated().map { column, extent -> Character in
+        if ruleColumns.contains(column), row == 0 || extent <= base { return "|" }
+        guard extent > base else { return " " }
+        return ladder[min(extent - base, ladder.count) - 1]
+      })
+  }
 }
 
 func sparklineSummaryText(

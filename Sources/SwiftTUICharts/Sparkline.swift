@@ -2,6 +2,11 @@ import SwiftTUIViews
 
 /// A compact trend line rendered in terminal cells.
 public struct Sparkline<Label: View, Summary: View>: View {
+  /// Plot rows, excluding the optional header. Each holds eight levels or five in ASCII.
+  public var height: Int
+  /// Zero-based sample positions marked by a vertical rule above each mark.
+  public var ruleColumns: Set<Int>
+  @Environment(\.glyphTier) private var tier
   public var tone: BannerTone
   public var values: [Double]
   private let label: Label
@@ -10,12 +15,16 @@ public struct Sparkline<Label: View, Summary: View>: View {
 
   public init(
     values: [Double],
+    height: Int = 1,
+    ruleColumns: Set<Int> = [],
     tone: BannerTone = .automatic,
     @ViewBuilder label: () -> Label,
     @ViewBuilder summary: () -> Summary
   ) {
     self.init(
       values: values,
+      height: height,
+      ruleColumns: ruleColumns,
       tone: tone,
       accessibilitySummary: nil,
       label: label,
@@ -25,11 +34,15 @@ public struct Sparkline<Label: View, Summary: View>: View {
 
   private init(
     values: [Double],
+    height: Int,
+    ruleColumns: Set<Int>,
     tone: BannerTone,
     accessibilitySummary: String?,
     @ViewBuilder label: () -> Label,
     @ViewBuilder summary: () -> Summary
   ) {
+    self.height = height
+    self.ruleColumns = ruleColumns
     self.tone = tone
     self.values = values
     self.label = label()
@@ -54,8 +67,13 @@ public struct Sparkline<Label: View, Summary: View>: View {
         let drawn = chartDrawnMarks(
           sample, authored: marks, coordinates: 1, entering: .fromStayingMark)
 
-        Text(sparklineGlyphString(marks: drawn ?? marks))
-          .foregroundStyle(metricAccentStyle(for: tone))
+        let rows = sparklineRows(
+          marks: drawn ?? marks, height: height, tier: tier, ruleColumns: ruleColumns)
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(rows.indices, id: \.self) { row in
+            Text(rows[row]).foregroundStyle(metricAccentStyle(for: tone))
+          }
+        }
       }
     }
 
@@ -65,11 +83,15 @@ public struct Sparkline<Label: View, Summary: View>: View {
 extension Sparkline where Label == EmptyView, Summary == Text {
   public init(
     values: [Double],
+    height: Int = 1,
+    ruleColumns: Set<Int> = [],
     tone: BannerTone = .automatic
   ) {
     let summary = sparklineSummaryText(values)
     self.init(
       values: values,
+      height: height,
+      ruleColumns: ruleColumns,
       tone: tone,
       accessibilitySummary: summary,
       label: { EmptyView() },
@@ -82,12 +104,16 @@ extension Sparkline where Label == Text, Summary == Text {
   public init<S: StringProtocol>(
     _ title: S,
     values: [Double],
+    height: Int = 1,
+    ruleColumns: Set<Int> = [],
     tone: BannerTone = .automatic
   ) {
     let title = String(title)
     let summary = sparklineSummaryText(values)
     self.init(
       values: values,
+      height: height,
+      ruleColumns: ruleColumns,
       tone: tone,
       accessibilitySummary: chartAccessibilityLabel(title: title, summary: summary),
       label: { Text(title) },
