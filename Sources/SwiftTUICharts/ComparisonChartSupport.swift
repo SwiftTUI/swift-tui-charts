@@ -54,41 +54,12 @@ func comparisonChartMarks(
 
 @MainActor
 @ViewBuilder
-func comparisonTrackView(
-  currentFraction: Double,
-  baselineFraction: Double,
-  barWidth: Int,
-  tone: BannerTone
-) -> some View {
-  let segmentCount = max(1, barWidth)
-  let currentCount = chartCellOffset(currentFraction, maximum: segmentCount)
-  let baselineIndex = chartCellOffset(baselineFraction, maximum: segmentCount - 1)
-  let accentStyle = metricAccentStyle(for: tone)
-
-  HStack(alignment: .center, spacing: 0) {
-    ForEach(0..<segmentCount, id: \.self) { index in
-      if index == baselineIndex {
-        Text(index < currentCount ? "◆" : "◇")
-          .foregroundStyle(.info)
-      } else if index < currentCount {
-        Text("█")
-          .foregroundStyle(accentStyle)
-      } else {
-        Text("─")
-          .foregroundStyle(.separator)
-      }
-    }
-  }
-}
-
-@MainActor
-@ViewBuilder
 func comparisonChartRow(
   _ entry: ComparisonEntry,
   currentFraction: Double,
   baselineFraction: Double,
   barWidth: Int,
-  labelWidth: Int
+  labelWidth: Int, tier: GlyphTier
 ) -> some View {
   let tone = comparisonEntryTone(entry)
 
@@ -98,12 +69,9 @@ func comparisonChartRow(
       .truncationMode(.tail)
       .foregroundStyle(.foreground)
       .frame(width: max(1, labelWidth), height: 1, alignment: .leading)
-    comparisonTrackView(
-      currentFraction: currentFraction,
-      baselineFraction: baselineFraction,
-      barWidth: barWidth,
-      tone: tone
-    )
+    markedTrack(
+      fraction: currentFraction, target: baselineFraction, width: barWidth, tier: tier,
+      accent: metricAccentStyle(for: tone), marker: AnyShapeStyle(.info))
     Text("\(metricValueString(entry.current))/\(metricValueString(entry.baseline))")
       .foregroundStyle(.separator)
   }

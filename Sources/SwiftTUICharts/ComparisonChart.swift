@@ -8,6 +8,7 @@ public struct ComparisonChart<Label: View, Summary: View>: View {
   private let label: Label
   private let summary: Summary
   private let accessibilitySummary: String?
+  @Environment(\.glyphTier) private var tier
 
   public init(
     entries: [ComparisonEntry],
@@ -61,7 +62,7 @@ public struct ComparisonChart<Label: View, Summary: View>: View {
               currentFraction: drawn[3 * index + 1],
               baselineFraction: drawn[3 * index + 2],
               barWidth: barWidth,
-              labelWidth: labelWidth
+              labelWidth: labelWidth, tier: tier
             )
           }
         }

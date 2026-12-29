@@ -8,6 +8,9 @@ public struct StackedBarChart<Label: View, Summary: View>: View {
   private let label: Label
   private let summary: Summary
   private let accessibilitySummary: String?
+  @Environment(\.terminalAppearance) private var appearance
+  @Environment(\.tintStyle) private var tint
+  @Environment(\.glyphTier) private var tier
   @Environment(\.accessibilityPreferences) private var colorPreferences
 
   public init(
@@ -44,6 +47,7 @@ public struct StackedBarChart<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
+    let palette = ChartPalette(appearance: appearance, tint: tint)
     let effectiveTotal = stackedBarEffectiveTotal(entries, total: total)
     // The mark geometry: the shares of the stacked track, then the share that each entry
     // takes of a track of its own.
@@ -71,14 +75,15 @@ public struct StackedBarChart<Label: View, Summary: View>: View {
               ChartToneCue(tone: entries[index].tone)
               // A segment alone in its track fills the share that it takes.
               stackedBarTrackView(
-                [entries[index]], total: effectiveTotal, barWidth: barWidth,
+                [entries[index]], total: effectiveTotal, barWidth: barWidth, tier: tier,
+                palette: palette,
                 sampled: sampled.map {
                   (shares: [$0.separate[index]], filledShare: $0.separate[index])
                 })
             }
           } else {
             stackedBarTrackView(
-              entries, total: effectiveTotal, barWidth: barWidth,
+              entries, total: effectiveTotal, barWidth: barWidth, tier: tier, palette: palette,
               sampled: sampled.map { (shares: $0.stacked, filledShare: $0.filled) })
           }
         }

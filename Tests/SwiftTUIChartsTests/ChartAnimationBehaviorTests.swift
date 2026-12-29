@@ -105,7 +105,7 @@ struct ChartAnimationBehaviorTests {
     for frame in frames {
       for row in 2...4 {
         let track = String(frame.lines[row].dropFirst(9).prefix(12))
-        #expect(track.count == 12 && track.allSatisfy { $0 == "█" || $0 == "─" })
+        #expect(track.count == 12 && track.allSatisfy { "▏▎▍▌▋▊▉█─".contains($0) })
       }
     }
     // The third bar ends at 6 cells, and the spring shows it past that on the way.
@@ -125,7 +125,10 @@ struct ChartAnimationBehaviorTests {
     }
     let stackedFrames = try stacked.frames(after: .animated)
     #expect(stackedFrames.count > 10)
-    #expect(stackedFrames.allSatisfy { $0.lines[2] == String(repeating: "█", count: 16) })
+    #expect(
+      stackedFrames.allSatisfy {
+        $0.lines[2].count == 16 && $0.lines[2].allSatisfy { "▏▎▍▌▋▊▉█".contains($0) }
+      })
     #expect(stackedFrames.last == (try stacked.restingFrame(stage: 1)))
 
     let line = ChartStageRunner(animation: bouncy) { stage in
@@ -316,7 +319,10 @@ struct ChartAnimationBehaviorTests {
     #expect(widths.first == 0 && widths.last == 8 && widths == widths.sorted())
     #expect(distinctCount(widths) > 3)
     // The track is full on every frame.
-    #expect(change.frames.allSatisfy { $0.lines[2] == String(repeating: "█", count: 16) })
+    #expect(
+      change.frames.allSatisfy {
+        $0.lines[2].count == 16 && $0.lines[2].allSatisfy { "▏▎▍▌▋▊▉█".contains($0) }
+      })
     #expect(change.frames.last == rest)
   }
 

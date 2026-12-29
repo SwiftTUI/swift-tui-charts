@@ -1,3 +1,5 @@
+import SwiftTUIViews
+
 // Chart-local metric formatting helpers.
 //
 // These intentionally mirror the private formatting behavior of the
@@ -56,15 +58,44 @@ func meterSummaryText(
   return "\(percentage)%"
 }
 
+func metricFill(_ fraction: Double, width: Int, tier: GlyphTier) -> SubcellFill {
+  let extent = chartDrawnFraction(fraction, authored: 0) * Double(max(1, width))
+  return SubcellFill(length: extent, tier: tier)
+}
+
 func metricTrackString(
   fraction: Double,
-  barWidth: Int
+  barWidth: Int,
+  tier: GlyphTier = .standard
 ) -> (filled: String, empty: String) {
-  let segmentCount = max(1, barWidth)
-  let filledCount = chartCellOffset(fraction, maximum: segmentCount)
-  let emptyCount = max(0, segmentCount - filledCount)
+  let fill = metricFill(fraction, width: barWidth, tier: tier)
   return (
-    filled: String(repeating: "█", count: filledCount),
-    empty: String(repeating: "─", count: emptyCount)
+    filled: String(fill.map(\.glyph)),
+    empty: String(repeating: tier == .ascii ? "-" : "─", count: max(1, barWidth) - fill.count)
   )
+}
+
+/// The marker describes whether the value has reached the target, independent
+/// of which eighth of the shared cell the bar happens to cover.
+@MainActor
+func markedTrack(
+  fraction: Double, target: Double, width: Int, tier: GlyphTier,
+  accent: AnyShapeStyle, marker: AnyShapeStyle
+) -> some View {
+  let count = max(1, width)
+  let fill = metricFill(fraction, width: count, tier: tier)
+  let targetIndex = chartCellOffset(target, maximum: count - 1)
+  let reached = fraction >= target
+  return HStack(alignment: .center, spacing: 0) {
+    ForEach(0..<count, id: \.self) { index in
+      if index == targetIndex {
+        Text(tier < .standard ? (reached ? "*" : "o") : (reached ? "◆" : "◇"))
+          .foregroundStyle(marker)
+      } else if index < fill.count {
+        Text(String(fill[index].glyph)).foregroundStyle(accent)
+      } else {
+        Text(tier == .ascii ? "-" : "─").foregroundStyle(.separator)
+      }
+    }
+  }
 }

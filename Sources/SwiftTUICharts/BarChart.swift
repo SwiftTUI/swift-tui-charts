@@ -8,6 +8,7 @@ public struct BarChart<Label: View, Summary: View>: View {
   private let label: Label
   private let summary: Summary
   private let accessibilitySummary: String?
+  @Environment(\.glyphTier) private var tier
 
   public init(
     entries: [BarChartEntry],
@@ -60,7 +61,7 @@ public struct BarChart<Label: View, Summary: View>: View {
               entries[index],
               fraction: fractions[index],
               barWidth: barWidth,
-              labelWidth: labelWidth
+              labelWidth: labelWidth, tier: tier
             )
           }
         }

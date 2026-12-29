@@ -79,43 +79,43 @@ func columnChartFilledHeight(
 @MainActor
 @ViewBuilder
 func columnChartBody(
-  entries: [BarChartEntry],
-  fractions: [Double],
-  chartHeight: Int,
-  columnWidth: Int
+  plot: ColumnPlot, fractions: [Double], columnWidth: Int, tier: GlyphTier, background: Color?
 ) -> some View {
-  let effectiveHeight = max(1, chartHeight)
-  let effectiveWidth = max(1, columnWidth)
-
+  let width = max(1, columnWidth)
+  let upper = plot.above.indices.map {
+    plot.fill(index: $0, downward: false, sample: fractions, tier: tier, opaque: false)
+  }
+  let lower = plot.below.indices.map {
+    plot.fill(
+      index: $0, downward: true, sample: fractions, tier: tier, opaque: background?.alpha == 1)
+  }
   VStack(alignment: .leading, spacing: 0) {
-    ForEach((0..<effectiveHeight).reversed(), id: \.self) { row in
+    ForEach(0..<(plot.upperRows + plot.lowerRows), id: \.self) { row in
+      let down = row >= plot.upperRows
+      let offset = down ? row - plot.upperRows : plot.upperRows - 1 - row
+      let fills = down ? lower : upper
+      let entries = down ? plot.below : plot.above
       HStack(alignment: .center, spacing: 1) {
-        ForEach(entries.indices, id: \.self) { index in
-          let accentStyle =
-            entries[index].tone == .automatic
-            ? AnyShapeStyle(.tint)
-            : metricAccentStyle(for: entries[index].tone)
-          let filledHeight = columnChartFilledHeight(
-            fraction: fractions[index],
-            chartHeight: effectiveHeight
-          )
-
-          Text(
-            row < filledHeight
-              ? String(repeating: "█", count: effectiveWidth)
-              : String(repeating: " ", count: effectiveWidth)
-          )
-          .foregroundStyle(accentStyle)
-          .frame(width: effectiveWidth, height: 1, alignment: .center)
+        ForEach(plot.labels.indices, id: \.self) { index in
+          let cell = index < fills.count && offset < fills[index].count ? fills[index][offset] : nil
+          let tone = index < entries.count ? entries[index].tone : .automatic
+          let text = Text(String(repeating: String(cell?.glyph ?? " "), count: width))
+            .foregroundStyle(metricAccentStyle(for: tone))
+            .reverse(cell?.reverse == true)
+          if let background {
+            text.cellBackground(background)
+          } else {
+            text
+          }
         }
       }
     }
     HStack(alignment: .center, spacing: 1) {
-      ForEach(entries.indices, id: \.self) { index in
-        Text(String(entries[index].label.prefix(effectiveWidth)))
+      ForEach(plot.labels.indices, id: \.self) { index in
+        Text(String(plot.labels[index].label.prefix(width)))
           .lineLimit(1)
           .foregroundStyle(.foreground)
-          .frame(width: effectiveWidth, height: 1, alignment: .center)
+          .frame(width: width, height: 1, alignment: .center)
       }
     }
   }
@@ -193,11 +193,11 @@ func barChartRow(
   _ entry: BarChartEntry,
   fraction: Double,
   barWidth: Int,
-  labelWidth: Int
+  labelWidth: Int, tier: GlyphTier
 ) -> some View {
   let track = metricTrackString(
     fraction: fraction,
-    barWidth: barWidth
+    barWidth: barWidth, tier: tier
   )
   let accentStyle =
     entry.tone == .automatic

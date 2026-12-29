@@ -179,45 +179,71 @@ private func stackedBarWidths(
   return widths
 }
 
-/// Draws one stacked track. At rest the widths of the segments come from the authored
-/// entries. While an animation runs, `sampled` replaces them with the widths of sampled
-/// shares of the track and of the share that the segments fill together.
-@MainActor
-@ViewBuilder
-func stackedBarTrackView(
-  _ entries: [BarChartEntry],
-  total: Double,
-  barWidth: Int,
+struct StackedTrackCell: Equatable {
+  let glyph: Character
+  let foreground: Int?
+  let background: Int?
+}
+
+/// Apportion the track in eighths (whole cells on ASCII) before packing it.
+/// A terminal cell can show two colors. If three tiny segments meet, keep
+/// the first boundary and use the next segment as the remaining background.
+func stackedTrackCells(
+  entries: [BarChartEntry], total: Double, barWidth: Int, tier: GlyphTier,
   sampled: (shares: [Double], filledShare: Double)? = nil
-) -> some View {
-  let effectiveBarWidth = max(1, barWidth)
+) -> [StackedTrackCell] {
+  let width = max(1, barWidth)
+  let units = tier == .ascii ? 1 : 8
+  let length = width * units
   let widths =
     sampled.map {
-      stackedBarWidths(
-        shares: $0.shares, filledShare: $0.filledShare, barWidth: effectiveBarWidth)
+      stackedBarWidths(shares: $0.shares, filledShare: $0.filledShare, barWidth: length)
+    } ?? stackedBarWidths(entries: entries, total: total, barWidth: length)
+  var owner = 0
+  var end = widths.first ?? 0
+  func advance(to offset: Int) {
+    while owner < widths.count, end <= offset {
+      owner += 1
+      if owner < widths.count { end += widths[owner] }
     }
-    ?? stackedBarWidths(
-      entries: entries,
-      total: total,
-      barWidth: effectiveBarWidth
-    )
-  let assignedWidth = widths.reduce(0, +)
+  }
+  return (0..<width).map { index in
+    let start = index * units
+    advance(to: start)
+    guard owner < widths.count else {
+      return StackedTrackCell(glyph: tier == .ascii ? "-" : "─", foreground: nil, background: nil)
+    }
+    let leading = owner
+    let amount = min(end - start, units)
+    let glyph = SubcellFill(length: Double(amount) / Double(units), tier: tier)[0].glyph
+    if amount < units { advance(to: start + amount) }
+    return StackedTrackCell(
+      glyph: glyph, foreground: leading,
+      background: amount < units && owner < widths.count ? owner : nil)
+  }
+}
 
-  HStack(alignment: .center, spacing: 0) {
-    ForEach(entries.indices, id: \.self) { index in
-      let accentStyle =
-        entries[index].tone == .automatic
-        ? AnyShapeStyle(.tint)
-        : metricAccentStyle(for: entries[index].tone)
-
-      if widths[index] > 0 {
-        Text(String(repeating: "█", count: widths[index]))
-          .foregroundStyle(accentStyle)
+@MainActor
+func stackedBarTrackView(
+  _ entries: [BarChartEntry], total: Double, barWidth: Int, tier: GlyphTier, palette: ChartPalette,
+  sampled: (shares: [Double], filledShare: Double)? = nil
+) -> some View {
+  let cells = stackedTrackCells(
+    entries: entries, total: total, barWidth: barWidth, tier: tier, sampled: sampled)
+  let sharesCell = cells.contains { $0.background != nil }
+  let inks = entries.map { entry in
+    sharesCell ? AnyShapeStyle(palette.color(for: entry.tone)) : metricAccentStyle(for: entry.tone)
+  }
+  return HStack(alignment: .center, spacing: 0) {
+    ForEach(cells.indices, id: \.self) { index in
+      let cell = cells[index]
+      let text = Text(String(cell.glyph))
+      let ink = cell.foreground.map { inks[$0] } ?? AnyShapeStyle(.separator)
+      if let next = cell.background {
+        text.foregroundStyle(ink).cellBackground(inks[next])
+      } else {
+        text.foregroundStyle(ink)
       }
-    }
-    if assignedWidth < effectiveBarWidth {
-      Text(String(repeating: "─", count: effectiveBarWidth - assignedWidth))
-        .foregroundStyle(.separator)
     }
   }
 }

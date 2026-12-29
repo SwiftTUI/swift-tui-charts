@@ -9,6 +9,7 @@ public struct Meter<Label: View, CurrentValueLabel: View>: View {
   private let label: Label
   private let currentValueLabel: CurrentValueLabel
   private let accessibilitySummary: String?
+  @Environment(\.glyphTier) private var tier
 
   public init(
     value: Double,
@@ -59,7 +60,7 @@ public struct Meter<Label: View, CurrentValueLabel: View>: View {
       ) { sample in
         let track = metricTrackString(
           fraction: chartDrawnFraction(sample, authored: fraction),
-          barWidth: barWidth
+          barWidth: barWidth, tier: tier
         )
 
         VStack(alignment: .leading, spacing: 0) {

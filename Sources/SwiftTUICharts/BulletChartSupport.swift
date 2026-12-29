@@ -18,24 +18,10 @@ func bulletChartTrackView(
   valueFraction: Double,
   targetFraction: Double,
   barWidth: Int,
-  accentStyle: AnyShapeStyle
+  accentStyle: AnyShapeStyle,
+  tier: GlyphTier
 ) -> some View {
-  let segmentCount = max(1, barWidth)
-  let filledCount = chartCellOffset(valueFraction, maximum: segmentCount)
-  let targetIndex = chartCellOffset(targetFraction, maximum: segmentCount - 1)
-
-  HStack(alignment: .center, spacing: 0) {
-    ForEach(0..<segmentCount, id: \.self) { index in
-      if index == targetIndex {
-        Text(index < filledCount ? "◆" : "◇")
-          .foregroundStyle(.warning)
-      } else if index < filledCount {
-        Text("█")
-          .foregroundStyle(accentStyle)
-      } else {
-        Text("─")
-          .foregroundStyle(.separator)
-      }
-    }
-  }
+  markedTrack(
+    fraction: valueFraction, target: targetFraction, width: barWidth, tier: tier,
+    accent: accentStyle, marker: AnyShapeStyle(.warning))
 }

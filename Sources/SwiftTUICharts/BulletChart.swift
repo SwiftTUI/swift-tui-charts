@@ -10,6 +10,7 @@ public struct BulletChart<Label: View, Summary: View>: View {
   private let label: Label
   private let summary: Summary
   private let accessibilitySummary: String?
+  @Environment(\.glyphTier) private var tier
 
   public init(
     value: Double,
@@ -71,7 +72,7 @@ public struct BulletChart<Label: View, Summary: View>: View {
             valueFraction: chartDrawnFraction(sample?.first, authored: valueFraction),
             targetFraction: chartDrawnFraction(sample?.second, authored: targetFraction),
             barWidth: barWidth,
-            accentStyle: accentStyle
+            accentStyle: accentStyle, tier: tier
           )
         }
       }

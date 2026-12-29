@@ -195,7 +195,8 @@ func distinctCount<Value: Equatable>(_ values: [Value]) -> Int {
 
 /// The number of filled cells in a row of a track.
 func filledCells(_ line: some StringProtocol) -> Int {
-  line.count { $0 == "█" }
+  // Whole-cell assertions use nearest-cell rounding, including partial tips.
+  line.count { "▌▋▊▉█".contains($0) }
 }
 
 let chartAnimationCalendar: Calendar = {
