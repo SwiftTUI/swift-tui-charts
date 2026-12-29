@@ -14,7 +14,7 @@ on the public `SwiftTUIViews` authoring surface of
   `PrimitiveView`/`ResolvableView` conformance, no `ResolveContext`, and no
   package-access lowering anywhere in this repository.
 - The single dependency of the library target is the `SwiftTUIViews` product
-  from `swift-tui-core` at `1.0.0-alpha.8`. The library tests use
+  from `swift-tui-core` at `1.0.0-alpha.9`. The library tests use
   `SwiftTUIRuntime` and `SwiftTUITestSupport` from core. Only the Gallery
   package needs the `SwiftTUI` launcher. The `SwiftTUIViews` product re-exports
   `SwiftTUICore`. `SwiftTUICore` re-exports `SwiftTUIGraph` and
@@ -344,13 +344,16 @@ finite: it holds the fraction that the chart draws for the value, or a gap.
 Line and sparkline samples with NaN or infinite coordinates are gaps. Only
 finite samples determine their domain; line connectors do not cross missing
 samples. Line and step samples retain authored order, including descending
-and duplicate X values. Consecutive samples that fall in one plot cell draw as
-one sample: within the chart's domain, a series with an exact duplicate, or
+and duplicate X values. In the default elbow style, consecutive samples that
+fall in one plot cell draw as one sample. Within the chart's domain, a series with an exact duplicate, or
 with a sample that quantizes into its predecessor's cell, draws the same
 raster as the series without that sample. A sample that sets the domain's
 extreme still sets it, so removing such a sample rescales the plot. Finite
 domain interpolation remains valid even when the difference
 between its endpoints would overflow `Double`.
+
+The default elbow style draws at cell resolution. The braille and octant
+styles sample a 2 × 4 grid per cell where the terminal supports them.
 
 A step series holds its level to the next sample column. At a change of level,
 rounded corners (`╭`, `╮`, `╰`, `╯`) join the horizontal and vertical strokes
@@ -379,5 +382,5 @@ View tests use the `ContractTestRenderer` / `ContractTestContext` adapter over
 It returns committed raster/semantic snapshots and accepts identity, environment
 and invalidation inputs. Private phase trees and graph mutation are outside the
 contract. Diagnostic counts are instrumentation, not fixed performance promises.
-The native manifest selects the public `1.0.0-alpha.8` tag of `swift-tui-core` over
+The native manifest selects the public `1.0.0-alpha.9` tag of `swift-tui-core` over
 HTTPS. No coordination checkout or compile-time flag is needed.
