@@ -46,6 +46,16 @@ struct RenderedTextFixtureTerminalConfiguration: Equatable, Sendable {
     self.appearance = appearance
   }
 
+  /// Use the same host profile for chart layout and terminal emission.
+  /// Writer-only substitution cannot recover a different number of marks.
+  func environment(over base: EnvironmentValues = .init()) -> EnvironmentValues {
+    var environment = base
+    environment.terminalAppearance = appearance
+    environment.glyphTier = capabilityProfile.glyphTier
+    environment.colorLevel = capabilityProfile.colorLevel
+    return environment
+  }
+
   var fixtureFileName: String {
     "\(sanitizePathComponent(name)).txt"
   }
@@ -223,8 +233,7 @@ private func renderFixtureSnapshot<V: View>(
   renderer: ContractTestRenderer,
   view: V
 ) -> String {
-  var effectiveEnvironmentValues = environmentValues
-  effectiveEnvironmentValues.terminalAppearance = configuration.appearance
+  let effectiveEnvironmentValues = configuration.environment(over: environmentValues)
 
   let fixedRoot = view.frame(
     width: size.width,

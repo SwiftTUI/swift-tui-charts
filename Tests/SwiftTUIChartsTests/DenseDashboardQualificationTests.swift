@@ -7,6 +7,25 @@ import Testing
 
 @MainActor
 struct DenseDashboardQualificationTests {
+  @Test("fixture profiles reach chart bodies before writing terminal output")
+  func layoutProfiles() {
+    struct Profile: View {
+      @Environment(\.glyphTier) private var tier
+      @Environment(\.colorLevel) private var level
+      var body: some View { Text("\(tier.rawValue) \(level.rawValue)") }
+    }
+    let renderer = ContractTestRenderer()
+    for configuration in RenderedTextFixtureTerminalConfiguration.supported {
+      let profile = configuration.capabilityProfile
+      let result = renderer.render(
+        Profile(), context: .init(environmentValues: configuration.environment()))
+      #expect(
+        result.rasterSurface.lines == [
+          "\(profile.glyphTier.rawValue) \(profile.colorLevel.rawValue)"
+        ])
+    }
+  }
+
   @Test("STUI-302: dense public line charts retain raster profiles and accessible summaries")
   func denseDashboards() {
     for size in [CellSize(width: 80, height: 24), CellSize(width: 160, height: 60)] {
@@ -41,8 +60,14 @@ struct DenseDashboardQualificationTests {
           return
         }
         let hashes = RenderedTextFixtureTerminalConfiguration.supported.map { configuration in
+          let profiled = renderer.render(
+            chart,
+            context: .init(
+              identity: Identity(components: ["dense"]),
+              environmentValues: configuration.environment()),
+            proposal: .init(width: size.width, height: size.height))
           let output = TerminalSurfaceRenderer(capabilityProfile: configuration.capabilityProfile)
-            .render(snapshot.rasterSurface)
+            .render(profiled.rasterSurface)
           return output.utf8.reduce(UInt64(0xcbf2_9ce4_8422_2325)) {
             ($0 ^ UInt64($1)) &* 0x100_0000_01b3
           }
