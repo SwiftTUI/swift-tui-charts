@@ -15,6 +15,7 @@ func lineChartBody(
   yAxis: LineChartYAxis,
   legend: LineChartLegendConfig,
   baseline: LineChartBaseline,
+  tier: GlyphTier, markStyle: LineChartMarkStyle, palette: ChartPalette,
   sharedDomain: LineChartDomain? = nil,
   sampledSeries: [LineChartSeries]? = nil
 ) -> some View {
@@ -48,43 +49,62 @@ func lineChartBody(
     }
   }()
 
-  let composed = composeSeriesGrids(
-    series: sampledSeries ?? series,
-    domain: sampledSeries == nil ? domain : lineChartUnitDomain,
-    plotWidth: plotWidth,
-    plotHeight: plotHeight,
-    baselineRow: baselineRow
-  )
-  let composedGrid = composed.grid
-  let cellSeriesIndex = composed.seriesIndex
+  let plotted = sampledSeries ?? series
+  let drawingDomain = sampledSeries == nil ? domain : lineChartUnitDomain
+  let grid = markStyle.grid(for: tier)
+  let baselineFraction =
+    baseline == .zero && domain.y.lowerBound < domain.y.upperBound
+    ? 1 - chartUnitFraction(0, in: domain.y) : (baseline == .zero ? 0 : 1)
   let tones = series.map {
     $0.tone == .automatic ? AnyShapeStyle(.tint) : metricAccentStyle(for: $0.tone)
   }
 
   VStack(alignment: .leading, spacing: 0) {
     if legend.position == .top {
-      legendStrip(series: series, spacing: legend.itemSpacing)
+      legendStrip(series: series, spacing: legend.itemSpacing, tier: tier)
     }
-    ForEach(0..<plotHeight, id: \.self) { row in
-      HStack(alignment: .center, spacing: 0) {
+    if let grid {
+      HStack(alignment: .top, spacing: 0) {
         if !yAxis.isHidden {
-          let yLabel = yTicks.first(where: { $0.row == row })?.text ?? ""
-          Text(yLabel)
-            .frame(width: yAxisLabelWidth, alignment: .trailing)
-            .foregroundStyle(.separator)
-          Text(row == baselineRow ? "┼" : "┤")
-            .foregroundStyle(.separator)
+          VStack(alignment: .trailing, spacing: 0) {
+            ForEach(0..<plotHeight, id: \.self) { row in
+              lineYAxisLabel(
+                row: row, ticks: yTicks, width: yAxisLabelWidth,
+                baseline: baselineRow, tier: tier)
+            }
+          }
         }
-        lineChartRow(composedGrid[row], seriesIndices: cellSeriesIndex[row], tones: tones)
+        Canvas(
+          LineChartCanvas(
+            series: plotted, domain: drawingDomain,
+            colors: series.map { palette.color(for: $0.tone) }, baseline: baselineFraction),
+          grid: grid
+        )
+        .frame(width: plotWidth, height: plotHeight)
+      }
+    } else {
+      let composed = composeSeriesGrids(
+        series: plotted, domain: drawingDomain, plotWidth: plotWidth,
+        plotHeight: plotHeight, baselineRow: baselineRow)
+      ForEach(0..<plotHeight, id: \.self) { row in
+        HStack(alignment: .center, spacing: 0) {
+          if !yAxis.isHidden {
+            lineYAxisLabel(
+              row: row, ticks: yTicks, width: yAxisLabelWidth, baseline: baselineRow,
+              tier: tier)
+          }
+          lineChartRow(
+            composed.grid[row], seriesIndices: composed.seriesIndex[row], tones: tones, tier: tier)
+        }
       }
     }
     HStack(alignment: .center, spacing: 0) {
       Text(String(repeating: " ", count: yAxisLabelWidth))
       if !yAxis.isHidden {
-        Text("┼")
+        Text(tier == .ascii ? "+" : "┼")
           .foregroundStyle(.separator)
       }
-      Text(String(repeating: "─", count: plotWidth))
+      Text(String(repeating: tier == .ascii ? "-" : "─", count: plotWidth))
         .foregroundStyle(.separator)
     }
     if !xAxis.isHidden {
@@ -95,8 +115,21 @@ func lineChartBody(
       }
     }
     if legend.position == .bottom {
-      legendStrip(series: series, spacing: legend.itemSpacing)
+      legendStrip(series: series, spacing: legend.itemSpacing, tier: tier)
     }
+  }
+}
+
+@MainActor
+private func lineYAxisLabel(
+  row: Int, ticks: [AxisTickLabel], width: Int, baseline: Int, tier: GlyphTier
+) -> some View {
+  HStack(alignment: .center, spacing: 0) {
+    Text(ticks.first(where: { $0.row == row })?.text ?? "")
+      .frame(width: width, alignment: .trailing)
+      .foregroundStyle(.separator)
+    Text(tier == .ascii ? "+" : (row == baseline ? "┼" : "┤"))
+      .foregroundStyle(.separator)
   }
 }
 
@@ -104,7 +137,7 @@ func lineChartBody(
 // payload instead of resolving a view and identity for every chart cell.
 @MainActor
 private func lineChartRow(
-  _ cells: [LineRasterCell?], seriesIndices: [Int?], tones: [AnyShapeStyle]
+  _ cells: [LineRasterCell?], seriesIndices: [Int?], tones: [AnyShapeStyle], tier: GlyphTier
 ) -> Text {
   var interpolation = Text.StringInterpolation(
     literalCapacity: cells.count, interpolationCount: cells.count)
@@ -118,7 +151,7 @@ private func lineChartRow(
       interpolation.appendInterpolation(Text(run).foregroundStyle(previousStyle))
       run = ""
     }
-    run.append(cells[column]?.glyph ?? " ")
+    run.append(chartLineGlyph(cells[column]?.glyph ?? " ", tier: tier))
     previousStyle = style
   }
   if let previousStyle {
@@ -162,7 +195,7 @@ func formatXAxisLine(xTicks: [AxisTickLabel], plotWidth: Int) -> String {
 
 @MainActor
 @ViewBuilder
-private func legendStrip(series: [LineChartSeries], spacing: Int) -> some View {
+private func legendStrip(series: [LineChartSeries], spacing: Int, tier: GlyphTier) -> some View {
   HStack(alignment: .center, spacing: spacing) {
     ForEach(series.indices, id: \.self) { index in
       let toneStyle =
@@ -170,7 +203,7 @@ private func legendStrip(series: [LineChartSeries], spacing: Int) -> some View {
         ? AnyShapeStyle(.tint)
         : metricAccentStyle(for: series[index].tone)
       HStack(alignment: .center, spacing: 1) {
-        Text("●").foregroundStyle(toneStyle)
+        Text(tier < .standard ? "o" : "●").foregroundStyle(toneStyle)
         Text(series[index].label).foregroundStyle(.foreground)
         ChartToneCue(tone: series[index].tone)
       }

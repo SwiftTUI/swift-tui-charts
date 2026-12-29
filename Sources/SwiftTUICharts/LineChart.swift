@@ -11,6 +11,10 @@ public struct LineChart<Label: View, Summary: View>: View {
   public var yAxis: LineChartYAxis
   public var legend: LineChartLegendConfig
   public var baseline: LineChartBaseline
+  public var markStyle: LineChartMarkStyle = .elbows
+  @Environment(\.glyphTier) private var tier
+  @Environment(\.terminalAppearance) private var appearance
+  @Environment(\.tintStyle) private var tint
 
   private let label: Label
   private let summary: Summary
@@ -63,6 +67,7 @@ public struct LineChart<Label: View, Summary: View>: View {
   }
 
   public var body: some View {
+    let palette = ChartPalette(appearance: appearance, tint: tint)
     let effectiveWidth = max(20, width ?? 60)  // assume an 80-col terminal minus padding
     let domain = plotDomain(series: series)
     // The mark geometry: whether each point of each series is present, and its position in
@@ -95,7 +100,7 @@ public struct LineChart<Label: View, Summary: View>: View {
               lineChartBody(
                 series: [series[index]], height: height, width: effectiveWidth,
                 xAxis: xAxis, yAxis: yAxis, legend: .hidden, baseline: baseline,
-                sharedDomain: domain,
+                tier: tier, markStyle: markStyle, palette: palette, sharedDomain: domain,
                 sampledSeries: sampledSeries.map { [$0[index]] })
             }
           } else {
@@ -107,7 +112,7 @@ public struct LineChart<Label: View, Summary: View>: View {
               yAxis: yAxis,
               legend: legend,
               baseline: baseline,
-              sampledSeries: sampledSeries
+              tier: tier, markStyle: markStyle, palette: palette, sampledSeries: sampledSeries
             )
           }
         }
@@ -119,6 +124,13 @@ public struct LineChart<Label: View, Summary: View>: View {
 // MARK: - Modifiers
 
 extension LineChart {
+  /// Selects the in-cell sampling grid. Basic and ASCII hosts use elbow marks.
+  public func chartLineMarkStyle(_ style: LineChartMarkStyle) -> Self {
+    var copy = self
+    copy.markStyle = style
+    return copy
+  }
+
   public func chartXAxis(_ axis: LineChartXAxis) -> Self {
     var copy = self
     copy.xAxis = axis

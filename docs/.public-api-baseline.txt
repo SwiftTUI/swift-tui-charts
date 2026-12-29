@@ -119,6 +119,7 @@ SwiftTUICharts.LineChart.baseline
 SwiftTUICharts.LineChart.body
 SwiftTUICharts.LineChart.chartBaseline(_:)
 SwiftTUICharts.LineChart.chartLegend(_:)
+SwiftTUICharts.LineChart.chartLineMarkStyle(_:)
 SwiftTUICharts.LineChart.chartXAxis(_:)
 SwiftTUICharts.LineChart.chartYAxis(_:)
 SwiftTUICharts.LineChart.height
@@ -126,6 +127,7 @@ SwiftTUICharts.LineChart.init(_:series:height:width:)
 SwiftTUICharts.LineChart.init(series:height:width:)
 SwiftTUICharts.LineChart.init(series:height:width:label:summary:)
 SwiftTUICharts.LineChart.legend
+SwiftTUICharts.LineChart.markStyle
 SwiftTUICharts.LineChart.series
 SwiftTUICharts.LineChart.width
 SwiftTUICharts.LineChart.xAxis
@@ -144,6 +146,10 @@ SwiftTUICharts.LineChartLegendConfig.init(position:itemSpacing:)
 SwiftTUICharts.LineChartLegendConfig.itemSpacing
 SwiftTUICharts.LineChartLegendConfig.position
 SwiftTUICharts.LineChartLegendConfig.top
+SwiftTUICharts.LineChartMarkStyle
+SwiftTUICharts.LineChartMarkStyle.braille
+SwiftTUICharts.LineChartMarkStyle.elbows
+SwiftTUICharts.LineChartMarkStyle.octant
 SwiftTUICharts.LineChartPoint
 SwiftTUICharts.LineChartPoint.init(date:value:)
 SwiftTUICharts.LineChartPoint.init(x:y:)
