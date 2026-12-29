@@ -40,20 +40,27 @@ struct ChartMarkGeometryTests {
     }
   }
 
-  @Test("The review of a chart has the place and the size of its marks, which are hidden")
-  func reviewStandsForTheMarks() throws {
+  @Test(
+    "The review covers the marks and contains its data stepper when the label wraps",
+    arguments: [(width: 12, track: "█████████▋──"), (width: 24, track: "███████████████████▎────")]
+  )
+  func reviewStandsForTheMarks(width: Int, track: String) throws {
     let snapshot = ContractTestRenderer().render(
-      Meter("Load", value: 80, total: 100, barWidth: 12),
+      Meter("Load", value: 80, total: 100, barWidth: width),
       context: .init(identity: testIdentity("ChartMarkGeometry")),
       proposal: .init(width: 40, height: 4))
-    #expect(snapshot.rasterSurface.lines[1] == "█████████▋──")
+    #expect(snapshot.rasterSurface.lines[1] == track)
 
     let nodes = snapshot.semanticSnapshot.accessibilityNodes
-    // The track is on the second row and 12 cells wide. The review starts there.
     let review = try #require(nodes.first { $0.label == "Meter data" })
-    #expect(review.rect.origin == CellPoint(x: 0, y: 1) && review.rect.size.width == 12)
+    #expect(review.rect.origin == CellPoint(x: 0, y: 1) && review.rect.size.width == width)
+    // The review receives the track's width. The stepper takes its natural
+    // width within that space, moving its buttons below the label if needed.
     let position = try #require(nodes.first { $0.label == "Data position" })
-    #expect(position.rect.size.width == 12)
+    #expect(!position.rect.isEmpty)
+    #expect(review.rect.intersection(position.rect) == position.rect)
+    #expect(position.control?.value == .number(1))
+    #expect(position.properties?.valueDescription == "Value, Value 80.0")
     // The glyphs of the track are not in the accessibility tree.
     #expect(!nodes.contains { $0.label?.contains("█") == true })
     #expect(snapshot.semanticSnapshot.focusRegions.isEmpty)

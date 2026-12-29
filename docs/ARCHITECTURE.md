@@ -186,9 +186,10 @@ animation. The header of a chart is outside it: the label and the summary
 are the author's own views. The accessibility data is outside it too.
 `ChartMarks` hides the marks from assistive technology and gives the
 `ChartDataView` of the chart to an empty view that covers the marks, as its
-accessibility representation. The review has the place and the size of the
-marks, as it has when it is the representation of the marks themselves, and
-the accessibility tree has one more unnamed group around it. See
+accessibility representation. The review starts at the marks' origin and
+receives their size as a proposal. Its controls use their natural sizes and
+can wrap or require more space than a very narrow track. The accessibility
+tree has one more unnamed group around the review. See
 [Limits](#limits) for the two reasons.
 
 ### The scale follows the authored data
