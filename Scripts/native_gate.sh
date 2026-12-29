@@ -21,6 +21,7 @@ fi
 repo_root="$(cd "$(dirname "$script_path")/.." && pwd)"
 
 cd "$repo_root"
+python3 Scripts/check_glyphs.py
 
 run_swift() {
   if command -v swiftly >/dev/null 2>&1; then
