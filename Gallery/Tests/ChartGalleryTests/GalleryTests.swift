@@ -273,8 +273,6 @@ struct GalleryTests {
       let surface = render(ChartStage(chart: chart, dataset: dataset))
       #expect(surface.size == ChartStage.standardSize)
       #expect(surface.size == CellSize(width: 56, height: 14))
-      #expect(
-        surface.cells.joined().allSatisfy { $0.style?.backgroundColor == Palette.stage })
 
       // The chart fits in the space that the stage has for it, and is in the middle.
       let rows = chartRows(chart, dataset)
@@ -284,6 +282,28 @@ struct GalleryTests {
       let origin = try #require(place(of: rows, in: surface), "reading \(dataset) is whole")
       #expect(abs(origin.x - (surface.size.width - width - origin.x)) <= 1)
       #expect(abs(origin.y - (surface.size.height - rows.count - origin.y)) <= 1)
+
+      // A shared stack cell and each true-color heat mark paint their own
+      // background. Compare every cell to the unframed chart on the same
+      // palette. Elsewhere the stage must show through unchanged.
+      let marks = ViewTestRenderer().render(
+        GalleryChartView(chart: chart, now: Microgrid.readings[dataset])
+          .fixedSize()
+          .foregroundStyle(Palette.text)
+          .environment(\.terminalAppearance, Palette.appearance)
+      ).rasterSurface
+      for (y, row) in surface.cells.enumerated() {
+        let dy = y - origin.y
+        let chartRow = marks.cells.indices.contains(dy) ? marks.cells[dy] : []
+        let expected = row.indices.map { x -> Color in
+          let dx = x - origin.x
+          if chartRow.indices.contains(dx), let paint = chartRow[dx].style?.backgroundColor {
+            return paint
+          }
+          return Palette.stage
+        }
+        #expect(row.map { $0.style?.backgroundColor } == expected, "reading \(dataset), row \(y)")
+      }
 
       // Every mark and every letter stands out from the stage.
       for cell in surface.cells.joined() where cell.character != " " {

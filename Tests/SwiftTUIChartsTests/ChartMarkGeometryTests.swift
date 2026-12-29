@@ -46,7 +46,7 @@ struct ChartMarkGeometryTests {
       Meter("Load", value: 80, total: 100, barWidth: 12),
       context: .init(identity: testIdentity("ChartMarkGeometry")),
       proposal: .init(width: 40, height: 4))
-    #expect(snapshot.rasterSurface.lines[1] == "██████████──")
+    #expect(snapshot.rasterSurface.lines[1] == "█████████▋──")
 
     let nodes = snapshot.semanticSnapshot.accessibilityNodes
     // The track is on the second row and 12 cells wide. The review starts there.
