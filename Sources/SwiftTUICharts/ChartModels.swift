@@ -11,15 +11,24 @@ public struct TimelineEntry: Hashable, Sendable {
   public var title: String
   public var detail: String?
   public var tone: BannerTone
+  /// A lane identifier. Distinct identifiers occupy columns in ascending order.
+  public var lane: Int
+  /// Lanes that start at this event.
+  public var forks: [Int]
+  /// Lanes that end at this event by joining its lane.
+  public var merges: [Int]
 
   public init<S: StringProtocol>(
     _ title: S,
     detail: String? = nil,
-    tone: BannerTone = .automatic
+    tone: BannerTone = .automatic, lane: Int = 0, forks: [Int] = [], merges: [Int] = []
   ) {
     self.title = String(title)
     self.detail = detail
     self.tone = tone
+    self.lane = lane
+    self.forks = forks
+    self.merges = merges
   }
 }
 

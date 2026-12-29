@@ -237,10 +237,14 @@ SwiftTUICharts.ThresholdGauge.value
 SwiftTUICharts.Timeline
 SwiftTUICharts.Timeline.body
 SwiftTUICharts.Timeline.entries
-SwiftTUICharts.Timeline.init(_:)
+SwiftTUICharts.Timeline.init(_:laneColors:)
+SwiftTUICharts.Timeline.laneColors
 SwiftTUICharts.TimelineEntry
 SwiftTUICharts.TimelineEntry.detail
-SwiftTUICharts.TimelineEntry.init(_:detail:tone:)
+SwiftTUICharts.TimelineEntry.forks
+SwiftTUICharts.TimelineEntry.init(_:detail:tone:lane:forks:merges:)
+SwiftTUICharts.TimelineEntry.lane
+SwiftTUICharts.TimelineEntry.merges
 SwiftTUICharts.TimelineEntry.title
 SwiftTUICharts.TimelineEntry.tone
 SwiftTUICharts.View.chartDataUnit(_:)

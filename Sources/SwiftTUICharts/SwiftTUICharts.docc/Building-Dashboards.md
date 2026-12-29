@@ -72,3 +72,52 @@ LineChart(
 .chartYAxis(.values(count: 6, format: .number.notation(.compactName)))
 .chartLegend(.bottom)
 ```
+
+## Choosing the mark density
+
+```swift
+Sparkline(values: recent, height: 3)
+LineChart(series: signals).chartLineMarkStyle(.octant)
+HeatStrip(entries: loads, cellWidth: 1).chartHeatmapStyle(.halfBlocks)
+ColumnChart(entries: changes, chartHeight: 6, baseline: 0, trackBackground: .black)
+ColumnChart(entries: incoming, chartHeight: 6, mirrored: outgoing)
+```
+
+A sparkline has eight levels per row. ASCII hosts use five levels per row
+(`_`, `.`, `-`, `=`, `#`). Use `ruleColumns` to identify sample positions such as
+keyframe boundaries. A gap stays empty.
+
+Line charts use elbows by default. The `.braille` and `.octant` mark styles
+sample two columns and four rows in each cell. Octants require the legacy
+glyph tier. Standard hosts substitute braille, and basic and ASCII hosts
+use elbow marks. A missing point breaks the line in each style.
+
+Heat strips and calendar heat maps sample a continuous background-color
+ramp on true-color hosts. Half blocks put adjacent strip entries or two
+successive weekdays in the upper and lower halves of each cell. An odd last
+entry leaves the lower half blank. On indexed-color hosts, or when the user
+requests color-independent cues, each value gets its own shade glyph.
+
+Bar and column tips show eighths of a cell. ASCII uses whole cells. In a
+stacked bar, one cell can show two segment colors. If three segments meet
+in a cell, the first two supply the colors. Exact values remain in chart data.
+
+A column chart normally compares magnitudes. Supply a baseline to draw
+values above and below a shared axis. An opaque track background enables
+fractional downward tips. With `mirrored`, the two arrays pair by position
+and share a zero baseline. The first series rises and the second hangs below
+the axis. Their chart data records use positive and negative values respectively.
+
+## Parallel events
+
+A timeline can branch and rejoin. Lane identifiers determine column order.
+Use `laneColors` to give specific lanes stable colors.
+
+```swift
+Timeline([
+  .init("Build", forks: [1]),
+  .init("Test"),
+  .init("Lint", lane: 1),
+  .init("Ship", merges: [1])
+], laneColors: [0: .cyan, 1: .green])
+```
