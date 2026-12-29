@@ -424,8 +424,9 @@ struct ChartAnimationBehaviorTests {
     let frames = try runner.frames(after: .animated)
     // The grid starts on row 2, after 4 columns of day labels. Day 10 is a Thursday in the
     // first week of the new range: row 5, column 4.
-    let changed = frames.map { $0.cells[5][4].character }
-    #expect(changed.first == "▒" && changed.last == "█" && distinctCount(changed) == 3)
+    let changed = frames.compactMap { $0.cells[5][4].style?.backgroundColor }
+    #expect(
+      changed.count == frames.count && changed.first != changed.last && distinctCount(changed) > 4)
     // Every other day draws its own intensity in its new cell from the first frame. A match
     // by the position of a cell would step each cell from the day that it showed before.
     for frame in frames {

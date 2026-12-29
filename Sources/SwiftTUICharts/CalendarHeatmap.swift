@@ -18,6 +18,7 @@ public struct CalendarHeatmap<Label: View, Summary: View>: View {
   public var showsScaleLegend: Bool
   public var tone: BannerTone
 
+  @Environment(\.heatmapRendering) private var rendering
   private let label: Label
   private let summary: Summary
   private let accessibilitySummary: String?
@@ -104,6 +105,7 @@ public struct CalendarHeatmap<Label: View, Summary: View>: View {
       ) { sample in
         VStack(alignment: .leading, spacing: 0) {
           calendarHeatmapBody(
+            rendering: rendering,
             bucket: bucket,
             marks: marks.indices.map { column in
               chartDrawnMarks(

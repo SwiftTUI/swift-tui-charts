@@ -156,32 +156,40 @@ func heatStripGlyph(
 @MainActor
 @ViewBuilder
 func heatStripBody(
+  rendering: HeatmapRendering,
   entries: [BarChartEntry],
   fractions: [Double],
   cellWidth: Int
 ) -> some View {
-  let effectiveWidth = max(1, cellWidth)
-
+  let width = max(1, cellWidth)
+  let starts = Array(stride(from: 0, to: entries.count, by: rendering.stride))
   VStack(alignment: .leading, spacing: 0) {
     HStack(alignment: .center, spacing: 1) {
-      ForEach(entries.indices, id: \.self) { index in
-        let accentStyle =
-          entries[index].tone == .automatic
-          ? AnyShapeStyle(.tint)
-          : metricAccentStyle(for: entries[index].tone)
-        let glyph = heatStripGlyph(fraction: fractions[index])
-
-        Text(String(repeating: glyph, count: effectiveWidth))
-          .foregroundStyle(accentStyle)
-          .frame(width: effectiveWidth, height: 1, alignment: .center)
+      ForEach(starts, id: \.self) { index in
+        if rendering.palette != nil {
+          let bottom =
+            rendering.paired && index + 1 < entries.count
+            ? rendering.color(fractions[index + 1], tone: entries[index + 1].tone) : nil
+          rendering.cell(
+            top: rendering.color(fractions[index], tone: entries[index].tone),
+            bottom: bottom, width: width)
+        } else {
+          Text(String(repeating: heatStripGlyph(fraction: fractions[index]), count: width))
+            .foregroundStyle(metricAccentStyle(for: entries[index].tone))
+        }
       }
     }
-    HStack(alignment: .center, spacing: 1) {
-      ForEach(entries.indices, id: \.self) { index in
-        Text(String(entries[index].label.prefix(effectiveWidth)))
-          .lineLimit(1)
-          .foregroundStyle(.foreground)
-          .frame(width: effectiveWidth, height: 1, alignment: .center)
+    // A paired strip retains both labels, in the same order as the colors.
+    ForEach(0..<rendering.stride, id: \.self) { offset in
+      HStack(alignment: .center, spacing: 1) {
+        ForEach(starts, id: \.self) { start in
+          let index = start + offset
+          let label = index < entries.count ? entries[index].label : ""
+          Text(String(label.prefix(width)))
+            .lineLimit(1)
+            .foregroundStyle(.foreground)
+            .frame(width: width, height: 1, alignment: .center)
+        }
       }
     }
   }

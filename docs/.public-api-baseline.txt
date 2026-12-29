@@ -57,6 +57,9 @@ SwiftTUICharts.ChartDataView
 SwiftTUICharts.ChartDataView.==(_:_:)
 SwiftTUICharts.ChartDataView.body
 SwiftTUICharts.ChartDataView.init(_:title:)
+SwiftTUICharts.ChartHeatmapStyle
+SwiftTUICharts.ChartHeatmapStyle.cells
+SwiftTUICharts.ChartHeatmapStyle.halfBlocks
 SwiftTUICharts.ColumnChart
 SwiftTUICharts.ColumnChart.baseline
 SwiftTUICharts.ColumnChart.body
@@ -235,3 +238,4 @@ SwiftTUICharts.TimelineEntry.init(_:detail:tone:)
 SwiftTUICharts.TimelineEntry.title
 SwiftTUICharts.TimelineEntry.tone
 SwiftTUICharts.View.chartDataUnit(_:)
+SwiftTUICharts.View.chartHeatmapStyle(_:)

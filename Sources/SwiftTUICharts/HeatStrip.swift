@@ -4,6 +4,7 @@ import SwiftTUIViews
 public struct HeatStrip<Label: View, Summary: View>: View {
   public var entries: [BarChartEntry]
   public var cellWidth: Int
+  @Environment(\.heatmapRendering) private var rendering
   private let label: Label
   private let summary: Summary
   private let accessibilitySummary: String?
@@ -48,6 +49,7 @@ public struct HeatStrip<Label: View, Summary: View>: View {
       ) { sample in
         VStack(alignment: .leading, spacing: 0) {
           heatStripBody(
+            rendering: rendering,
             entries: entries,
             fractions: chartFractions(
               marks: chartDrawnMarks(sample, authored: marks, coordinates: 1) ?? marks),

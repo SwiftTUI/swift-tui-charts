@@ -261,7 +261,7 @@ struct ChartSurfaceRenderTests {
     #expect(surface.contains("hi 7"))
     #expect(surface.contains("-3"))
     #expect(surface.contains("7"))
-    #expect(surface.contains("▒") || surface.contains("▓") || surface.contains("█"))
+    #expect(artifacts.rasterSurface.cells[1].filter { $0.style?.backgroundColor != nil }.count == 6)
   }
 
   // STUI-1177: an area shades from its line to the chart baseline on both sides.

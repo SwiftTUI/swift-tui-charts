@@ -84,13 +84,14 @@ struct ChartToneColorTests {
       proposal: .init(width: 40, height: 12))
   }
 
-  /// The foreground colors of the cells that draw a glyph. The target marker of a bullet
+  /// The ink colors of visible marks, including painted heat-map backgrounds. The target marker of a bullet
   /// chart is not counted: it has the warning color whatever the tone of the chart is.
   private func colors<V: View>(_ view: V) -> [Color] {
     var colors: [Color] = []
     for cell in render(view).rasterSurface.cells.joined()
-    where !" ◆◇".contains(cell.character) {
-      if let color = cell.style?.foregroundColor, !colors.contains(color) {
+    where !"◆◇".contains(cell.character) {
+      let ink = cell.character == " " ? cell.style?.backgroundColor : cell.style?.foregroundColor
+      if let color = ink, !colors.contains(color) {
         colors.append(color)
       }
     }
@@ -124,8 +125,13 @@ struct ChartToneColorTests {
 
   @Test("Every chart draws the critical tone in the danger color", arguments: TonedChart.allCases)
   func criticalIsDanger(chart: TonedChart) throws {
-    let warning = try color(of: .warning)
-    let danger = try color(of: .danger)
+    let background = chart == .heatStrip || chart == .calendarHeatmap
+    let warning =
+      try background
+      ? #require(colors(Text(" ").cellBackground(.warning)).first) : color(of: .warning)
+    let danger =
+      try background
+      ? #require(colors(Text(" ").cellBackground(.danger)).first) : color(of: .danger)
     let critical = colors(TonedChartView(chart: chart, tone: .critical))
     #expect(critical.contains(danger))
     #expect(!critical.contains(warning))

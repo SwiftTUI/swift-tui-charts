@@ -213,6 +213,7 @@ func calendarHeatmapFirstColumnDay(
 @MainActor
 @ViewBuilder
 func calendarHeatmapBody(
+  rendering: HeatmapRendering,
   bucket: CalendarHeatmapBucket,
   marks: [[Double]],
   cellWidth: Int,
@@ -234,27 +235,39 @@ func calendarHeatmapBody(
         leadingPad: showsDayLabels ? dayLabelColumnWidth : 0
       )
     }
-    ForEach(0..<7, id: \.self) { row in
+    ForEach(Array(stride(from: 0, to: 7, by: rendering.stride)), id: \.self) { row in
       HStack(alignment: .center, spacing: 0) {
         if showsDayLabels {
-          Text(bucket.dayLabels[row])
+          let dayLabel =
+            rendering.paired && bucket.dayLabels[row].isEmpty && row < 6
+            ? bucket.dayLabels[row + 1] : bucket.dayLabels[row]
+          Text(dayLabel)
             .foregroundStyle(.foreground)
             .frame(width: dayLabelColumnWidth, height: 1, alignment: .trailing)
         }
         ForEach(bucket.grid[row].indices, id: \.self) { column in
           let week = marks[column]
-          Text(
-            String(
-              repeating: calendarHeatmapGlyph(
-                isPresent: week[2 * row] == 1, intensity: week[2 * row + 1]),
-              count: effectiveWidth)
-          )
-          .foregroundStyle(accentStyle)
+          if rendering.palette != nil {
+            let top = week[2 * row] == 1 ? week[2 * row + 1] : nil
+            let bottom =
+              rendering.paired && row < 6 && week[2 * row + 2] == 1 ? week[2 * row + 3] : nil
+            rendering.cell(
+              top: rendering.color(top, tone: tone), bottom: rendering.color(bottom, tone: tone),
+              width: effectiveWidth)
+          } else {
+            Text(
+              String(
+                repeating: calendarHeatmapGlyph(
+                  isPresent: week[2 * row] == 1, intensity: week[2 * row + 1]),
+                count: effectiveWidth)
+            )
+            .foregroundStyle(accentStyle)
+          }
         }
       }
     }
     if showsScaleLegend {
-      calendarHeatmapScaleLegendRow(accentStyle: accentStyle)
+      calendarHeatmapScaleLegendRow(rendering: rendering, tone: tone, accentStyle: accentStyle)
     }
   }
 }
@@ -293,14 +306,19 @@ private func calendarHeatmapMonthHeaderRow(
 @MainActor
 @ViewBuilder
 private func calendarHeatmapScaleLegendRow(
+  rendering: HeatmapRendering, tone: BannerTone,
   accentStyle: AnyShapeStyle
 ) -> some View {
   HStack(alignment: .center, spacing: 1) {
     Text("Less").foregroundStyle(.separator)
-    Text("░").foregroundStyle(accentStyle)
-    Text("▒").foregroundStyle(accentStyle)
-    Text("▓").foregroundStyle(accentStyle)
-    Text("█").foregroundStyle(accentStyle)
+    ForEach(0..<4, id: \.self) { step in
+      let fraction = Double(step + 1) / 4
+      if let color = rendering.color(fraction, tone: tone) {
+        Text(" ").cellBackground(color)
+      } else {
+        Text(intensityRampGlyph(fraction: fraction - 0.125)).foregroundStyle(accentStyle)
+      }
+    }
     Text("More").foregroundStyle(.separator)
   }
 }
